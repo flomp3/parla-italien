@@ -1,0 +1,1848 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Parla! Italien</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: joyeux, encourageant, un jeu de poche pour apprendre l'italien
+   IDEA: un chemin de leçons comme une route de village italien, étape par étape
+   PICTURE: le parcours lui-même (pastilles numérotées en zigzag) est l'image
+   COLOUR and TYPE: basilic dominant, tomate pour les erreurs/cœurs, citron pour XP ; Nunito arrondi
+   LAYOUT: barre de stats en haut, parcours au centre, onglets en bas ; quiz plein écran */
+:root{color-scheme:light dark;
+ --bg:light-dark(#ffffff,#101714);--bg2:light-dark(#f3f7f4,#17211c);--ink:light-dark(#18251e,#eaf2ec);--mut:light-dark(#5d6f64,#9fb3a6);
+ --line:light-dark(#dbe5de,#2a3a31);--g:#0f8a4b;--g2:light-dark(#0b6e3b,#3fcf86);--gs:light-dark(#d9f2e3,#173a28);
+ --r:#d7263d;--rs:light-dark(#fde3e6,#3d1a1f);--y:#f5b700;--ys:light-dark(#fff4cc,#3a3112);--b:#1f7ae0}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font:600 16px/1.5 Nunito,ui-rounded,"Segoe UI",system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+button:focus-visible,input:focus-visible{outline:3px solid var(--b);outline-offset:2px}
+.wrap{max-width:760px;margin:0 auto;padding:0 16px}
+/* top bar */
+.top{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:2px solid var(--line)}
+.top .wrap{display:flex;align-items:center;gap:12px;height:64px}
+.brand{font-weight:900;font-size:22px;letter-spacing:-.5px;display:flex;align-items:center;gap:8px;margin-right:auto}
+.flag{display:inline-flex;width:26px;height:18px;border-radius:4px;overflow:hidden;box-shadow:0 0 0 1px var(--line)}
+.flag i{flex:1}.flag i:nth-child(1){background:#009246}.flag i:nth-child(2){background:#fff}.flag i:nth-child(3){background:#ce2b37}
+.stat{display:flex;align-items:center;gap:5px;font-weight:800;font-size:16px;white-space:nowrap}
+.stat svg{width:22px;height:22px}
+.ring{width:34px;height:34px}
+/* tabs */
+.tabs{position:fixed;bottom:0;left:0;right:0;z-index:5;background:var(--bg);border-top:2px solid var(--line)}
+.tabs .wrap{display:flex}
+.tabs button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 0 10px;font-size:13px;color:var(--mut);font-weight:800;min-height:56px}
+.tabs button svg{width:24px;height:24px}
+.tabs button.on{color:var(--g2)}
+main{padding-bottom:96px}
+/* segmented */
+.seg{display:flex;gap:6px;background:var(--bg2);padding:5px;border-radius:16px;margin:18px 0 8px}
+.seg button{flex:1;padding:10px 6px;border-radius:12px;font-weight:800;color:var(--mut);min-height:44px;font-size:15px}
+.seg button.on{background:var(--bg);color:var(--ink);box-shadow:0 2px 0 var(--line)}
+.seg small{display:block;font-size:12px;font-weight:700;opacity:.8}
+.prog{display:flex;align-items:center;gap:10px;color:var(--mut);font-size:14px;margin:10px 0 4px}
+.bar{flex:1;height:12px;border-radius:9px;background:var(--bg2);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--g);border-radius:9px;transition:width .4s}
+/* path */
+.sec{margin:34px 0 10px;padding:14px 18px;border-radius:18px;background:var(--g);color:#fff}
+.sec h2{margin:0;font-size:20px;line-height:1.15}
+.sec p{margin:2px 0 0;font-size:14px;opacity:.9}
+.sec.s1{background:#0f8a4b}.sec.s2{background:#1f7ae0}.sec.s3{background:#c8553d}.sec.s4{background:#7a4fd0}.sec.s5{background:#c28a00}
+.path{display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 0}
+.node{display:flex;flex-direction:column;align-items:center;width:200px;text-align:center}
+.dot{width:74px;height:70px;border-radius:50%;display:grid;place-items:center;font-size:26px;font-weight:900;background:var(--bg2);color:var(--mut);box-shadow:0 7px 0 var(--line);transition:transform .1s;position:relative}
+.dot:active{transform:translateY(5px);box-shadow:0 2px 0 var(--line)}
+.node.done .dot{background:var(--g);color:#fff;box-shadow:0 7px 0 #0a5c32}
+.node.next .dot{background:var(--y);color:#3a2a00;box-shadow:0 7px 0 #b98a00}
+.node.next .dot::after{content:"";position:absolute;inset:-9px;border-radius:50%;border:4px solid var(--y);opacity:.5;animation:pulse 1.6s infinite}
+@keyframes pulse{50%{transform:scale(1.08);opacity:.15}}
+.node .nm{font-size:14px;font-weight:800;line-height:1.2;margin-top:12px}
+.stars{display:flex;gap:2px;justify-content:center;margin-top:3px}
+.stars svg{width:16px;height:16px}
+/* sheet & panel */
+.veil{position:fixed;inset:0;background:#0008;z-index:20;display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:var(--bg);width:100%;max-width:560px;border-radius:24px 24px 0 0;padding:22px 20px 28px;animation:up .25s ease-out}
+@keyframes up{from{transform:translateY(40px);opacity:0}}
+.sheet h3{margin:0 0 4px;font-size:24px;line-height:1.15}
+.sheet .k{color:var(--mut);font-size:14px;margin:0 0 16px}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:52px;border-radius:16px;font-weight:900;font-size:16px;background:var(--g);color:#fff;box-shadow:0 5px 0 #0a5c32;margin-top:12px;text-transform:uppercase;letter-spacing:.3px}
+.btn:active{transform:translateY(3px);box-shadow:0 2px 0 #0a5c32}
+.btn.alt{background:var(--bg);color:var(--ink);box-shadow:0 5px 0 var(--line);border:2px solid var(--line)}
+.btn.red{background:var(--r);box-shadow:0 5px 0 #8f1626}
+.btn:disabled{background:var(--bg2);color:var(--mut);box-shadow:0 5px 0 var(--line);cursor:default}
+.panel{position:fixed;inset:0;z-index:15;background:var(--bg);overflow-y:auto}
+.phead{position:sticky;top:0;background:var(--bg);border-bottom:2px solid var(--line);z-index:2}
+.phead .wrap{display:flex;align-items:center;gap:12px;height:60px}
+.x{width:44px;height:44px;display:grid;place-items:center;border-radius:12px;color:var(--mut)}
+.x svg{width:24px;height:24px}
+/* course */
+.course{padding:8px 0 40px}
+.course h1{font-size:32px;line-height:1.08;margin:18px 0 6px;text-wrap:balance}
+.course h3{font-size:20px;margin:28px 0 8px;color:var(--g2)}
+.course p{margin:8px 0;max-width:68ch}
+.course ul{margin:6px 0;padding-left:22px}.course li{margin:4px 0}
+.course table{border-collapse:collapse;width:100%;margin:10px 0;font-size:15px}
+.course .scroll{overflow-x:auto;margin:10px 0;border:2px solid var(--line);border-radius:14px}
+.course .scroll table{margin:0}
+.course td,.course th{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.course th{background:var(--bg2);font-weight:900}
+.course tr:last-child td{border-bottom:0}
+.ex{display:flex;align-items:flex-start;gap:10px;padding:10px 12px;background:var(--bg2);border-radius:14px;margin:8px 0}
+.ex .it{font-weight:800}.ex .fr{color:var(--mut);display:block;font-size:15px}
+.tip{background:var(--ys);border-left:5px solid var(--y);padding:10px 14px;border-radius:12px;margin:12px 0}
+.say{flex:none;width:36px;height:36px;border-radius:10px;display:grid;place-items:center;background:var(--gs);color:var(--g2)}
+.say svg{width:20px;height:20px}
+.words{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px;margin:14px 0}
+.word{display:flex;align-items:center;gap:10px;padding:10px 12px;border:2px solid var(--line);border-radius:14px}
+.word b{display:block}.word span{color:var(--mut);font-size:14px}
+/* quiz */
+.qtop .wrap{display:flex;align-items:center;gap:12px;height:64px}
+.hearts{display:flex;align-items:center;gap:4px;font-weight:900;color:var(--r)}
+.hearts svg{width:24px;height:24px}
+.combo{font-weight:900;color:var(--y);font-size:14px;white-space:nowrap}
+.qbody{padding:20px 0 200px;max-width:640px;margin:0 auto}
+.qkind{font-size:14px;color:var(--mut);font-weight:800;margin:0 0 6px}
+.qtitle{font-size:24px;font-weight:900;line-height:1.25;margin:0 0 20px;text-wrap:balance}
+.qtitle .blank{display:inline-block;min-width:60px;border-bottom:3px solid var(--g);color:var(--g2)}
+.opts{display:grid;gap:10px}
+.opt{text-align:left;padding:14px 16px;border:2px solid var(--line);border-radius:16px;box-shadow:0 4px 0 var(--line);font-weight:700;font-size:17px;display:flex;gap:12px;align-items:center;min-height:56px}
+.opt kbd{font:800 13px Nunito,sans-serif;width:26px;height:26px;border:2px solid var(--line);border-radius:8px;display:grid;place-items:center;color:var(--mut);flex:none}
+.opt.sel{border-color:var(--b);background:light-dark(#e5f0fd,#14263d);box-shadow:0 4px 0 var(--b)}
+.opt.good{border-color:var(--g);background:var(--gs);box-shadow:0 4px 0 var(--g)}
+.opt.bad{border-color:var(--r);background:var(--rs);box-shadow:0 4px 0 var(--r)}
+.inp{width:100%;font-size:20px;font-weight:800;padding:14px 16px;border:2px solid var(--line);border-radius:16px;background:var(--bg2)}
+.accents{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.accents button{min-width:44px;height:44px;border:2px solid var(--line);border-radius:12px;font-weight:800;box-shadow:0 3px 0 var(--line)}
+.zone{min-height:120px;border-bottom:2px solid var(--line);display:flex;flex-wrap:wrap;gap:8px;align-content:flex-start;padding:8px 0 14px;margin-bottom:16px;background:repeating-linear-gradient(transparent 0 58px,var(--line) 58px 60px)}
+.bank{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.tile{padding:10px 14px;border:2px solid var(--line);border-radius:14px;box-shadow:0 4px 0 var(--line);font-weight:800;font-size:17px;background:var(--bg);min-height:46px}
+.tile.used{visibility:hidden}
+.match{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.match .opt{justify-content:center;text-align:center;font-size:16px}
+.match .opt.gone{opacity:.3;pointer-events:none}
+.big-say{width:96px;height:96px;border-radius:24px;background:var(--b);color:#fff;display:grid;place-items:center;margin:0 auto 22px;box-shadow:0 6px 0 #135ab0}
+.big-say svg{width:46px;height:46px}
+.foot{position:fixed;left:0;right:0;bottom:0;z-index:3;border-top:2px solid var(--line);background:var(--bg)}
+.foot .wrap{padding-top:14px;padding-bottom:18px;max-width:640px}
+.foot.ok{background:var(--gs);border-color:transparent}.foot.ko{background:var(--rs);border-color:transparent}
+.fb{display:none;margin-bottom:4px}
+.foot.ok .fb,.foot.ko .fb{display:block}
+.fb h4{margin:0;font-size:22px;font-weight:900}
+.foot.ok h4{color:var(--g2)}.foot.ko h4{color:var(--r)}
+.fb p{margin:4px 0 0;font-size:15px}
+.foot.ko .btn{background:var(--r);box-shadow:0 5px 0 #8f1626}
+/* end screen */
+.end{text-align:center;padding:40px 0 60px;max-width:520px;margin:0 auto}
+.end h1{font-size:40px;line-height:1.05;margin:16px 0 6px}
+.bigstars{display:flex;justify-content:center;gap:8px}
+.bigstars svg{width:64px;height:64px}
+.bigstars svg:nth-child(2){transform:translateY(-14px)}
+.tiles3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:24px 0}
+.kpi{border:2px solid var(--line);border-radius:16px;padding:10px 6px}
+.kpi b{display:block;font-size:26px;font-weight:900}
+.kpi span{font-size:13px;color:var(--mut)}
+.kpi.y{border-color:var(--y)}.kpi.y b{color:#c28a00}.kpi.g{border-color:var(--g)}.kpi.g b{color:var(--g2)}.kpi.b{border-color:var(--b)}.kpi.b b{color:var(--b)}
+/* cards */
+.card{border:2px solid var(--line);border-radius:20px;padding:18px;margin:14px 0}
+.card h3{margin:0 0 4px;font-size:20px}
+.card p{margin:0;color:var(--mut)}
+.h1{font-size:32px;line-height:1.08;margin:22px 0 4px}
+.lead{color:var(--mut);margin:0 0 10px}
+.search{width:100%;font-size:16px;padding:12px 14px;border:2px solid var(--line);border-radius:14px;background:var(--bg2);margin:12px 0 8px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;max-height:190px;overflow-y:auto;padding:2px}
+.chip{padding:8px 12px;border:2px solid var(--line);border-radius:999px;font-weight:800;font-size:14px;min-height:40px}
+.chip.on{background:var(--g);border-color:var(--g);color:#fff}
+.chip.irr{border-style:dashed}
+.ctab{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px;margin:14px 0}
+.tense{border:2px solid var(--line);border-radius:16px;padding:12px 14px}
+.tense h4{margin:0 0 6px;font-size:15px;color:var(--g2)}
+.tense h4 small{color:var(--mut);font-weight:700}
+.tense div{display:flex;gap:8px;padding:2px 0;cursor:pointer;border-radius:6px}
+.tense div:hover{background:var(--bg2)}
+.tense em{font-style:normal;color:var(--mut);width:52px;flex:none;font-size:14px;padding-top:1px}
+.badges{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}
+.badge{border:2px solid var(--line);border-radius:18px;padding:14px 10px;text-align:center}
+.badge .md{width:56px;height:56px;border-radius:50%;margin:0 auto 8px;display:grid;place-items:center;font-weight:900;font-size:20px;background:var(--bg2);color:var(--mut)}
+.badge.on .md{background:var(--y);color:#3a2a00;box-shadow:0 4px 0 #b98a00}
+.badge b{display:block;font-size:14px}.badge span{font-size:12px;color:var(--mut)}
+.badge:not(.on){opacity:.6}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.row .chip{flex:1 1 40%;text-align:center;line-height:1.2;padding:8px 6px}
+.timer{font-size:22px;font-weight:900;color:var(--r);white-space:nowrap}
+.toast{position:fixed;left:50%;top:76px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:14px;font-weight:800;z-index:40;animation:up .25s}
+.conf{position:fixed;top:-20px;width:10px;height:14px;z-index:50;pointer-events:none;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(105vh) rotate(720deg)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media(max-width:600px){
+ .brand span{display:none}.qtitle{font-size:21px}.course h1,.h1{font-size:28px}
+ .node{width:170px}.tense em{width:44px}
+}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+ <div class="brand"><span class="flag"><i></i><i></i><i></i></span>Parla!<span>&nbsp;Italien</span></div>
+ <div class="stat" title="Série de jours" id="stStreak"></div>
+ <div class="stat" title="Points d'expérience" id="stXp"></div>
+ <div class="stat" title="Objectif du jour" id="stGoal"></div>
+</div></header>
+<main id="view" class="wrap"><p style="padding:40px 0">Chargement des leçons…</p></main>
+<nav class="tabs"><div class="wrap" id="tabs"></div></nav>
+<div id="layer"></div>
+<script>
+// Grammaire — partie 1 : orthographe & groupe nominal (cours originaux, plan calqué sur le Bescherelle)
+const G1 = [
+{id:"g1", s:"Orthographe", t:"Orthographe et prononciation", ic:"🔤", l:`
+# L'italien se lit comme il s'écrit
+Toutes les lettres se prononcent, sauf le **h** initial (ho, hai, ha). L'alphabet compte 21 lettres ; j, k, w, x, y n'apparaissent que dans les mots étrangers.
+# Les sons de C et G
+| devant a, o, u | devant e, i | ch / gh + e, i
+| ca, co, cu = [k] | ce, ci = [tch] | che, chi = [k]
+| ga, go, gu = [g dur] | ge, gi = [dj] | ghe, ghi = [g dur]
+» casa, cena, chiesa — maison, dîner, église
+» gatto, gelato, ghiaccio — chat, glace, glace (eau gelée)
+# Groupes particuliers
+- **sc + e/i** = [ch] : pesce, scienza — **sc + a/o/u** et **sch** = [sk] : scuola, schiena
+- **gn** = [gn] : bagno, agnello
+- **gli + voyelle** = [ʎ] (l mouillé) : famiglia, figlio
+- **z** = [ts] ou [dz] : zio, zero
+- Les **doubles consonnes** se prononcent longues : pala ≠ palla, caro ≠ carro
+# L'accent
+L'accent tonique est libre. L'accent écrit n'est **obligatoire que sur la dernière syllabe** : città, perché, caffè, virtù.
+Il distingue certains monosyllabes :
+| sans accent | avec accent
+| e (et) | è (il est)
+| da (de, chez) | dà (il donne)
+| la (la) / li (les) | là / lì (là)
+| ne (en) / se (si) | né (ni) / sé (soi)
+| si (se) / te (toi) | sì (oui) / tè (thé)
+! Accent grave sur a, i, o, u (città, così). Sur e : grave dans è, caffè ; aigu dans perché, poiché, né, trentatré.`,
+q:[
+{c:"Comment se prononce « ch » dans « chiesa » ?",o:["[k]","[tch]","[ch] comme en français"],a:0,e:"ch + e/i = son [k]."},
+{c:"Quel mot se prononce avec [tch] ?",o:["cena","casa","chiave"],a:0},
+{c:"Dans « pesce », sc se prononce…",o:["[ch]","[sk]","[s]"],a:0},
+{c:"Quelle lettre ne se prononce jamais ?",o:["le h initial","le z","le g"],a:0},
+{c:"Choisis la bonne orthographe :",o:["città","citta","cittá"],a:0,e:"Accent grave sur le a final."},
+{c:"« Il est italien » :",o:["È italiano","E italiano","É italiano"],a:0},
+{c:"« Je ne veux ___ viande ___ poisson »",o:["né … né","ne … ne","nè … nè"],a:0},
+{c:"Quel mot contient le son l mouillé [ʎ] ?",o:["famiglia","glicine","inglese"],a:0,e:"gli + voyelle = l mouillé ; gl + consonne ou a/e/o/u = [gl]."},
+{f:"Écris « oui » en italien : ___",a:["sì"]},
+{f:"Écris « pourquoi » en italien : ___",a:["perché"]}
+]},
+{id:"g2", s:"Groupe nominal", t:"Articles définis et contractés", ic:"📌", l:`
+# Les formes
+| | masculin | féminin
+| singulier | **il** (+ consonne) · **lo** (+ s+cons., z, x, y, gn, ps, pn, i+voy.) · **l'** (+ voyelle) | **la** · **l'** (+ voyelle)
+| pluriel | **i** (+ consonne) · **gli** (devant tout ce qui prend lo ou l') | **le**
+» il libro → i libri · lo zaino → gli zaini · l'amico → gli amici
+» la casa → le case · l'isola → le isole
+! C'est le **son du mot qui suit** qui décide : lo stesso giorno, mais i nostri amici. Exception : il dio → gli dèi.
+# Emplois particuliers
+- L'heure : **è l'una**, **sono le tre** (mais è mezzogiorno / mezzanotte)
+- Les dates et les pourcentages : nel 2010, il 30%
+- Devant signore/signora quand on parle **de** la personne : *Il signor Rossi è uscito.* Pas quand on lui parle : *Buongiorno, signor Rossi.*
+- Devant le possessif : il mio libro
+- Pas d'article : a casa, a scuola, in ufficio, in montagna, in treno… et devant re, papa.
+# Les articles contractés
+| | il | lo | l' | la | i | gli | le
+| di | del | dello | dell' | della | dei | degli | delle
+| a | al | allo | all' | alla | ai | agli | alle
+| da | dal | dallo | dall' | dalla | dai | dagli | dalle
+| in | nel | nello | nell' | nella | nei | negli | nelle
+| su | sul | sullo | sull' | sulla | sui | sugli | sulle
+» Vado al cinema. — Je vais au cinéma.
+» Il libro è sul tavolo. — Le livre est sur la table.`,
+q:[
+{c:"___ zaino",o:["lo","il","l'"],a:0},
+{c:"___ studenti",o:["gli","i","le"],a:0},
+{c:"___ amica",o:["l'","la","lo"],a:0},
+{c:"___ psicologo",o:["lo","il","l'"],a:0},
+{c:"___ stessi ragazzi",o:["gli","i","le"],a:0,e:"stessi commence par s+consonne."},
+{c:"Il est trois heures :",o:["Sono le tre","È le tre","Sono tre ore"],a:0},
+{f:"Le chiavi sono ___ (in + il) cassetto.",a:["nel"]},
+{f:"Torno ___ (da + lo) stadio.",a:["dallo"]},
+{f:"Il gatto dorme ___ (su + il) divano.",a:["sul"]},
+{f:"Il profumo ___ (di + le) rose.",a:["delle"]},
+{c:"Je travaille au bureau :",o:["Lavoro in ufficio","Lavoro nell'ufficio","Lavoro all'ufficio"],a:0},
+{r:"Monsieur Rossi est parti avec sa femme",a:"Il signor Rossi è partito con la moglie"}
+]},
+{id:"g3", s:"Groupe nominal", t:"Articles indéfinis et partitifs", ic:"🧩", l:`
+# L'article indéfini (singulier seulement)
+| masculin | féminin
+| **un** (+ consonne ou voyelle) | **una** (+ consonne)
+| **uno** (+ s+cons., z, gn, ps, x, y) | **un'** (+ voyelle)
+» un libro, un amico, uno studente, uno zio
+» una ragazza, un'amica
+! Pas d'apostrophe au masculin : **un amico** mais **un'amica**.
+# Le pluriel : le partitif
+Pour « des », on utilise **di + article défini** : dei, degli, delle.
+» dei ragazzi, degli studenti, delle amiche
+On peut aussi dire **alcuni / alcune** (+ pluriel), **qualche** (+ singulier !) ou ne rien mettre :
+» Ho comprato qualche libro = alcuni libri = dei libri = libri.
+# Le partitif singulier
+« Du, de la » : **del, dello, dell', della**.
+» Vorrei del pane e dell'acqua. — Je voudrais du pain et de l'eau.
+On le remplace souvent par **un po' di** : *un po' di zucchero*.
+# Omission
+À la forme négative et dans les questions, le partitif disparaît souvent :
+» Non ho Ø soldi. — Je n'ai pas d'argent.
+» Hai Ø fratelli? — As-tu des frères ?`,
+q:[
+{c:"___ zio",o:["uno","un","un'"],a:0},
+{c:"___ amico",o:["un","un'","uno"],a:0},
+{c:"___ amica",o:["un'","un","una"],a:0},
+{c:"___ sport",o:["uno","un","una"],a:0},
+{c:"Des étudiants :",o:["degli studenti","dei studenti","delle studenti"],a:0},
+{c:"Quelques livres :",o:["qualche libro","qualche libri","qualcuni libri"],a:0,e:"qualche est toujours suivi du singulier."},
+{f:"Vorrei ___ (de l') acqua minerale.",a:["dell'"]},
+{f:"Ho comprato ___ (des) mele.",a:["delle"]},
+{c:"Je n'ai pas d'argent :",o:["Non ho soldi","Non ho dei soldi d'argento","Non ho di soldi"],a:0},
+{r:"Je voudrais un peu de sucre",a:"Vorrei un po' di zucchero"}
+]},
+{id:"g4", s:"Groupe nominal", t:"Le genre des noms", ic:"⚥", l:`
+# Les terminaisons
+- **-o** : généralement masculin → il libro, il ragazzo (exceptions : **la mano**, la radio, la foto, la moto, l'auto)
+- **-a** : généralement féminin → la casa (exceptions : il problema, il tema, il programma, il clima, il pianeta, il poeta)
+- **-e** : masculin **ou** féminin → il fiore, la chiave, il mare, la notte
+- **-tà, -tù, -ione, -i** : féminin → la città, la virtù, la stazione, la crisi
+# Formation du féminin
+| masculin | féminin
+| -o → -a | ragazzo → ragazza, zio → zia
+| -e → -a | signore → signora, infermiere → infermiera
+| -tore → -trice | attore → attrice, pittore → pittrice
+| -e → -essa | studente → studentessa, professore → professoressa
+| -e invariable | il cantante → la cantante, il nipote → la nipote
+# Faux amis de genre (≠ français)
+» il fiore (la fleur), il dente (la dent), il mare (la mer), il latte, il sale
+» la gente (les gens), l'estate (l'été), la fine (la fin), la sorte
+! Couples à mots différents : uomo/donna, padre/madre, fratello/sorella, marito/moglie, re/regina.`,
+q:[
+{c:"Quel est le genre de « problema » ?",o:["masculin","féminin"],a:0},
+{c:"« La main » :",o:["la mano","il mano","la mana"],a:0},
+{c:"Le féminin de « attore » :",o:["attrice","attora","attoressa"],a:0},
+{c:"Le féminin de « studente » :",o:["studentessa","studenta","studentrice"],a:0},
+{c:"« La fleur » se dit :",o:["il fiore","la fiore","la fiora"],a:0},
+{c:"Genre de « città » :",o:["féminin","masculin"],a:0},
+{c:"Genre de « stazione » :",o:["féminin","masculin"],a:0},
+{f:"Le féminin de « pittore » : ___",a:["pittrice"]},
+{f:"Le féminin de « fratello » : ___",a:["sorella"]},
+{c:"« L'été » :",o:["l'estate (fém.)","l'estato (masc.)","l'estate (masc.)"],a:0}
+]},
+{id:"g5", s:"Groupe nominal", t:"Le pluriel des noms", ic:"👥", l:`
+# Règle de base
+| singulier | pluriel
+| -o (masc.) | -i : libro → libri
+| -a (fém.) | -e : casa → case
+| -a (masc.) | -i : problema → problemi
+| -e (m. ou f.) | -i : fiore → fiori, chiave → chiavi
+# Mots invariables
+- Mots accentués sur la dernière : la città → le città, il caffè → i caffè
+- Mots d'une syllabe : il re → i re
+- Mots en -i et -ie : la crisi → le crisi, la serie → le serie
+- Mots abrégés : la foto, la moto, il cinema, la radio
+- Mots étrangers : il computer → i computer, lo sport → gli sport
+# -co / -go, -ca / -ga
+- **-ca, -ga → -che, -ghe** : amica → amiche, collega → colleghe
+- **-co, -go** accentués sur l'avant-dernière → **-chi, -ghi** : tedesco → tedeschi, lago → laghi (exceptions : amico → amici, nemico → nemici, greco → greci)
+- accentués sur l'antépénultième → **-ci** : medico → medici
+# -cia / -gia
+- voyelle avant : -cie/-gie → camicia → camicie, valigia → valigie
+- consonne avant : -ce/-ge → arancia → arance, spiaggia → spiagge
+# Pluriels irréguliers
+» l'uomo → gli uomini · il dio → gli dèi · il bue → i buoi · la mano → le mani
+» l'uovo → le uova · il paio → le paia · il dito → le dita · il braccio → le braccia · il labbro → le labbra · il ginocchio → le ginocchia
+! Ces noms en -a deviennent **féminins** au pluriel.`,
+q:[
+{c:"Pluriel de « città » :",o:["le città","le citte","le cittàe"],a:0},
+{c:"Pluriel de « amica » :",o:["amiche","amice","amici"],a:0},
+{c:"Pluriel de « amico » :",o:["amici","amichi","amiche"],a:0},
+{c:"Pluriel de « lago » :",o:["laghi","lagi","lage"],a:0},
+{c:"Pluriel de « medico » :",o:["medici","medichi","mediche"],a:0},
+{c:"Pluriel de « uovo » :",o:["le uova","gli uovi","le uove"],a:0},
+{c:"Pluriel de « arancia » :",o:["arance","arancie","aranci"],a:0},
+{c:"Pluriel de « problema » :",o:["problemi","probleme","problema"],a:0},
+{f:"Pluriel de « uomo » : gli ___",a:["uomini"]},
+{f:"Pluriel de « mano » : le ___",a:["mani"]},
+{f:"Pluriel de « braccio » : le ___",a:["braccia"]},
+{f:"Pluriel de « foto » : le ___",a:["foto"]}
+]},
+{id:"g6", s:"Groupe nominal", t:"Les démonstratifs", ic:"👉", l:`
+# Questo (proche) / Quello (éloigné)
+**Questo** = ce… ci. Il se comporte comme un adjectif en -o : questo, questa, questi, queste. On élide devant voyelle : quest'anno.
+**Quello** = ce… là. Il varie **comme l'article défini** :
+| article | quello
+| il / i | quel / quei
+| lo / gli | quello / quegli
+| l' / gli | quell' / quegli
+| la / le | quella / quelle
+» quel ragazzo, quello studente, quell'albero, quei libri, quegli amici
+! Pronom (sans nom derrière) : quello, quella, quelli, quelle. *Preferisco quelli.*
+# Codesto
+Désigne ce qui est près de l'interlocuteur (surtout en Toscane et dans la langue administrative).
+# Pronoms
+- **questo / quello** = ceci / cela : *Questo non mi piace.*
+- **ciò** = cela, ce : *Ciò che dici è vero.* — Ce que tu dis est vrai.
+- **costui, colui** (littéraire / péjoratif) : celui-ci, celui-là.
+» quello che = ce que : *Fai quello che vuoi.*`,
+q:[
+{c:"___ albero (ce… là)",o:["quell'","quel","quello"],a:0},
+{c:"___ studenti (là-bas)",o:["quegli","quei","quelli"],a:0},
+{c:"___ libri (là-bas)",o:["quei","quegli","quelli"],a:0},
+{c:"___ zaino (là-bas)",o:["quello","quel","quell'"],a:0},
+{c:"Cette année :",o:["quest'anno","questo anno'","questa anno"],a:0},
+{f:"Non mi piace questa giacca, preferisco ___ (celle-là).",a:["quella"]},
+{f:"Fai ___ che vuoi. (ce que)",a:["quello","ciò"]},
+{c:"Ces filles-ci :",o:["queste ragazze","questi ragazze","quelle ragazze"],a:0},
+{r:"Ce que tu dis est vrai",a:"Quello che dici è vero"}
+]},
+{id:"g7", s:"Groupe nominal", t:"Les possessifs", ic:"🔑", l:`
+# Les formes
+| | masc. sing. | fém. sing. | masc. plur. | fém. plur.
+| je | mio | mia | miei | mie
+| tu | tuo | tua | tuoi | tue
+| il/elle/Lei | suo | sua | suoi | sue
+| nous | nostro | nostra | nostri | nostre
+| vous | vostro | vostra | vostri | vostre
+| ils/elles | loro | loro | loro | loro
+# L'article devant le possessif
+En règle générale on met l'article : **il mio libro**, **la tua casa**, **i nostri amici**.
+! Avec un nom de famille au **singulier** et non modifié : **pas d'article** → mio padre, tua sorella, suo zio.
+Mais l'article revient :
+- au pluriel : **i miei fratelli**
+- avec loro : **il loro padre**
+- avec un diminutif ou un adjectif : **la mia sorellina**, **il mio caro zio**
+- avec mamma, papà (souvent) : la mia mamma
+# Autres points
+- Le possessif s'accorde avec l'objet possédé, pas avec le possesseur : *Marco e la sua macchina* / *Anna e il suo libro*.
+- **Proprio** = son propre, dans les phrases impersonnelles : *Ognuno ama la propria famiglia.*
+- Pronom : *Questo è il mio, quello è il tuo.*
+- Après essere, l'article est souvent omis : *Questa penna è mia.*
+- Expressions : a casa mia (chez moi), da parte mia, un mio amico (un de mes amis).`,
+q:[
+{c:"Mon père :",o:["mio padre","il mio padre","mia padre"],a:0},
+{c:"Mes frères :",o:["i miei fratelli","miei fratelli","i mii fratelli"],a:0},
+{c:"Leur mère :",o:["la loro madre","loro madre","la sua madre"],a:0},
+{c:"Sa (à Marco) voiture :",o:["la sua macchina","il suo macchina","la sua macchino"],a:0},
+{c:"Ma petite sœur :",o:["la mia sorellina","mia sorellina","la mia sorella piccola"],a:0},
+{c:"Un de mes amis :",o:["un mio amico","uno dei miei amici solo","il mio un amico"],a:0},
+{f:"Dove sono le ___ (tes) chiavi?",a:["tue"]},
+{f:"I ___ (nos) amici arrivano domani.",a:["nostri"]},
+{f:"Vieni a casa ___ (chez moi).",a:["mia"]},
+{r:"Chacun aime sa propre famille",a:"Ognuno ama la propria famiglia"}
+]},
+{id:"g8", s:"Groupe nominal", t:"Les pronoms personnels", ic:"🙋", l:`
+# Sujets
+io, tu, lui/lei, noi, voi, loro. Ils sont **généralement omis** : *Parlo italiano.* On les garde pour insister ou opposer : *Io lavoro, tu dormi!*
+**Lei** (majuscule possible) = vouvoiement de politesse, verbe à la 3e pers. : *Come sta, signora?*
+# Compléments
+| | toniques | COD | COI
+| je | me | mi | mi
+| tu | te | ti | ti
+| il | lui | lo | gli
+| elle | lei | la | le
+| vous (Lei) | Lei | La | Le
+| nous | noi | ci | ci
+| vous | voi | vi | vi
+| ils/elles | loro | li / le | gli (loro)
+» Lo vedo. — Je le vois. · Gli telefono. — Je lui téléphone (à lui). · Le scrivo. — Je lui écris (à elle).
+# Pronoms groupés
+COI + COD : mi, ti, ci, vi → **me, te, ce, ve** ; gli/le → **glie-** soudé.
+» Me lo dai? — Tu me le donnes ? · Glielo dico. — Je le lui dis.
+# Place
+Avant le verbe conjugué. **Soudés après** l'infinitif, le gérondif, l'impératif (tu, noi, voi) et ecco : *Voglio vederlo / Lo voglio vedere* · *Dammelo!* · *Eccomi!*
+# Ne et ci
+- **ne** = en : *Ne voglio due.*
+- **ci** = y : *Ci vado domani.*
+! Au passé composé, le participe s'accorde avec lo, la, li, le, ne : *Le ho viste.* — Je les ai vues.`,
+q:[
+{c:"Je lui téléphone (à Marco) :",o:["Gli telefono","Lo telefono","Le telefono"],a:0},
+{c:"Je la vois :",o:["La vedo","Le vedo","Gli vedo"],a:0},
+{c:"Tu me le donnes ?",o:["Me lo dai?","Mi lo dai?","Lo mi dai?"],a:0},
+{c:"Je le lui dis :",o:["Glielo dico","Gli lo dico","Le lo dico"],a:0},
+{c:"Donne-le-moi !",o:["Dammelo!","Dami lo!","Me lo da!"],a:0},
+{c:"J'en veux deux :",o:["Ne voglio due","Ci voglio due","Li voglio due"],a:0},
+{f:"Hai visto le ragazze? Sì, le ho ___ (vues).",a:["viste"]},
+{f:"Vai a Roma? Sì, ___ vado domani.",a:["ci"]},
+{f:"Voglio veder___ (le voir) stasera.",a:["lo"]},
+{c:"Comment allez-vous, madame ?",o:["Come sta, signora?","Come state, signora?","Come stai, signora?"],a:0},
+{r:"Je vous en prie, je vous le donne",a:"Prego, glielo do"}
+]},
+{id:"g9", s:"Groupe nominal", t:"Les nombres cardinaux et ordinaux", ic:"🔢", l:`
+# De 0 à 20
+zero, uno, due, tre, quattro, cinque, sei, sette, otto, nove, dieci, undici, dodici, tredici, quattordici, quindici, sedici, diciassette, diciotto, diciannove, venti.
+# Dizaines
+trenta, quaranta, cinquanta, sessanta, settanta, ottanta, novanta, cento.
+- Devant **uno** et **otto**, la dizaine perd sa voyelle : vent**uno**, trent**otto**.
+- Composés avec tre → accent : ventitré, trentatré.
+- 100 cento, 200 duecento, 1000 **mille**, 2000 duemila, 1 000 000 un milione (di).
+» 1987 → millenovecentottantasette
+# Ordinaux
+primo, secondo, terzo, quarto, quinto, sesto, settimo, ottavo, nono, decimo. Ensuite : nombre + **-esimo** : undicesimo, ventesimo, ventitreesimo.
+Ils s'accordent : la prima volta, le prime volte.
+# Emplois
+- Rois, papes, siècles : Luigi XIV (quattordicesimo), il XX secolo / **il Novecento** (les années 1900).
+- Dates : **il primo** maggio, mais il due, il tre giugno (cardinal).
+- Heure : è l'una, sono le due e mezza, sono le tre meno un quarto.
+- Fractions : un terzo, tre quarti, mezzo.
+- Collectifs : un paio, una decina, una ventina, un centinaio, un migliaio (di).`,
+q:[
+{c:"21 :",o:["ventuno","ventiuno","vent'uno"],a:0},
+{c:"38 :",o:["trentotto","trentaotto","trent'otto"],a:0},
+{c:"33 :",o:["trentatré","trentatre","trentré"],a:0},
+{c:"1000 :",o:["mille","uno mila","mila"],a:0},
+{c:"3000 :",o:["tremila","tremille","tre mille"],a:0},
+{c:"Le 1er mai :",o:["il primo maggio","l'uno maggio","il uno maggio"],a:0},
+{c:"Le XVe siècle (années 1400) :",o:["il Quattrocento","il Cinquecento","il Quindicento"],a:0},
+{f:"Il est deux heures et demie : sono le due e ___",a:["mezza","mezzo"]},
+{f:"10e : ___",a:["decimo"]},
+{f:"Une vingtaine : una ___",a:["ventina"]},
+{c:"20e (ordinal) :",o:["ventesimo","vigesimo","ventiesimo"],a:0}
+]},
+{id:"g10", s:"Groupe nominal", t:"Les indéfinis", ic:"❓", l:`
+# Quantité
+- **qualche** (+ singulier) = quelques : qualche giorno
+- **alcuni / alcune** (+ pluriel) = quelques : alcuni giorni
+- **ogni** (invariable, + singulier) = chaque : ogni giorno
+- **ognuno / ciascuno** = chacun
+- **tutto** = tout ; **tutti e due** = tous les deux
+- **molto, tanto, poco, troppo** : variables comme adjectifs (molte persone), invariables comme adverbes (è molto bella)
+- **parecchio** = pas mal de : parecchi soldi
+# Personnes et choses
+- **qualcuno** = quelqu'un · **qualcosa** = quelque chose (qualcosa di bello)
+- **nessuno** = personne, aucun · **niente / nulla** = rien
+! Après le verbe, ils exigent **non** : *Non vedo nessuno.* Avant le verbe, pas de non : *Nessuno è venuto.*
+- **chiunque** = n'importe qui · **qualunque / qualsiasi** = n'importe quel (+ singulier)
+- **altro** = autre ; **l'uno… l'altro** ; **gli altri** = les autres
+- **certo** = certain · **tale** = tel
+- **si** impersonnel = on : *In Italia si mangia bene.*`,
+q:[
+{c:"Quelques jours :",o:["qualche giorno","qualche giorni","alcuni giorno"],a:0},
+{c:"Chaque semaine :",o:["ogni settimana","ogni settimane","ognuna settimana"],a:0},
+{c:"Je ne vois personne :",o:["Non vedo nessuno","Vedo nessuno","Non vedo niente"],a:0},
+{c:"Personne n'est venu :",o:["Nessuno è venuto","Non nessuno è venuto","Niente è venuto"],a:0},
+{c:"Quelque chose de beau :",o:["qualcosa di bello","qualcosa bello","qualche cosa bella"],a:0},
+{c:"Beaucoup de gens :",o:["molte persone","molto persone","molti persone"],a:0},
+{f:"Tous les deux : tutti e ___",a:["due"]},
+{f:"___ (quelqu'un) ha chiamato?",a:["qualcuno"]},
+{f:"Non ho detto ___ (rien).",a:["niente","nulla"]},
+{r:"En Italie on mange bien",a:"In Italia si mangia bene"}
+]},
+{id:"g11", s:"Groupe nominal", t:"Les adjectifs qualificatifs", ic:"🎨", l:`
+# Accord
+| type | m. sing. | f. sing. | m. plur. | f. plur.
+| en -o | nuovo | nuova | nuovi | nuove
+| en -e | grande | grande | grandi | grandi
+| en -a (rare) | ottimista | ottimista | ottimisti | ottimiste
+- Comme les noms : bianco → bianchi, lungo → lunghi, simpatico → simpatici.
+- Invariables : couleurs issues de noms (rosa, viola, blu, beige), pari, dispari.
+- Plusieurs noms de genres différents → masculin pluriel : *un ragazzo e una ragazza simpatici*.
+# Bello, buono, grande, santo
+**Bello** varie comme l'article défini (devant le nom) : bel ragazzo, bello zaino, bell'uomo, bei fiori, begli occhi, bella casa.
+**Buono** varie comme l'article indéfini : buon giorno, buono studente, buon'amica, buona sera.
+**Grande** → gran devant consonne (registre courant) : un gran signore.
+**Santo** → San devant consonne : San Marco, Santo Stefano, Sant'Antonio.
+# Place
+Généralement **après** le nom. Placé avant, il prend parfois un autre sens : *un uomo povero* (pauvre, sans argent) / *un pover'uomo* (malheureux).
+# Suffixes
+-ino, -etto (petit, mignon), -one (gros), -accio (mauvais) : ragazzino, libretto, librone, tempaccio.`,
+q:[
+{c:"Des fleurs blanches :",o:["fiori bianchi","fiori bianci","fiori bianche"],a:0},
+{c:"Une grande maison :",o:["una casa grande","una casa granda","una grande casa granda"],a:0},
+{c:"Un bel homme :",o:["un bell'uomo","un bello uomo","un bel uomo"],a:0},
+{c:"De beaux yeux :",o:["begli occhi","bei occhi","belli occhi"],a:0},
+{c:"Bon voyage !",o:["Buon viaggio!","Buono viaggio!","Buona viaggio!"],a:0},
+{c:"Saint Marc :",o:["San Marco","Santo Marco","Sant Marco"],a:0},
+{c:"Des chemises roses :",o:["camicie rosa","camicie rose","camicie rosi"],a:0},
+{f:"Un ___ (beau) ragazzo.",a:["bel"]},
+{f:"Delle strade ___ (longues).",a:["lunghe"]},
+{f:"Dei ragazzi ___ (sympathiques).",a:["simpatici"]},
+{r:"Une fille et un garçon sympathiques",a:"Una ragazza e un ragazzo simpatici"}
+]},
+{id:"g12", s:"Groupe nominal", t:"Comparatif et superlatif", ic:"📈", l:`
+# Comparatif
+- Supériorité : **più … di / che** · Infériorité : **meno … di / che** · Égalité : **(così) … come** / **(tanto) … quanto**
+**di** devant un nom ou un pronom : *Marco è più alto di Luca / di me.*
+**che** quand on compare deux adjectifs, deux verbes, deux quantités ou devant une préposition : *più bello che utile*, *Preferisco leggere che guardare la TV*, *più a Roma che a Milano*.
+# Superlatif relatif
+**il / la / i / le + più / meno + adjectif + di** (ou fra) :
+» È la città più bella d'Italia. — C'est la plus belle ville d'Italie.
+# Superlatif absolu
+- suffixe **-issimo** : bello → bellissimo, facile → facilissimo, ricco → ricchissimo
+- **molto**, **assai** + adjectif ; répétition : piano piano
+- préfixes : stra-, arci-, super- : stracotto, arcinoto
+# Formes irrégulières
+| adjectif | comparatif | superlatif absolu
+| buono | migliore | ottimo
+| cattivo | peggiore | pessimo
+| grande | maggiore | massimo
+| piccolo | minore | minimo
+| adverbe bene / male | meglio / peggio | benissimo / malissimo
+! **migliore** est un adjectif (il libro migliore), **meglio** un adverbe (sto meglio).`,
+q:[
+{c:"Marco est plus grand que Luca :",o:["Marco è più alto di Luca","Marco è più alto che Luca","Marco è più alto come Luca"],a:0},
+{c:"Plus beau qu'utile :",o:["più bello che utile","più bello di utile","più bello come utile"],a:0},
+{c:"Aussi intelligent que toi :",o:["intelligente come te","intelligente di te","intelligente che te"],a:0},
+{c:"Très facile :",o:["facilissimo","facilisimo","più facilissimo"],a:0},
+{c:"Je vais mieux :",o:["Sto meglio","Sto migliore","Sto più bene"],a:0},
+{c:"Le meilleur livre :",o:["il libro migliore","il libro meglio","il più buono meglio libro"],a:0},
+{f:"Très riche : ___",a:["ricchissimo"]},
+{f:"Mon frère aîné : mio fratello ___",a:["maggiore"]},
+{f:"Roma è la città più bella ___ mondo.",a:["del"]},
+{c:"Superlatif absolu de « cattivo » :",o:["pessimo","peggiore","cattivissimo seulement"],a:0}
+]},
+{id:"g13", s:"Groupe nominal", t:"Les pronoms relatifs", ic:"🔗", l:`
+# Che : sujet et COD
+Invariable, il ne s'élide pas : *Il ragazzo che parla* (qui) · *Il libro che leggo* (que).
+# Cui : après une préposition
+» la persona **a cui** penso — la personne à qui je pense
+» la città **in cui** vivo — la ville où je vis
+» il motivo **per cui** — la raison pour laquelle
+**il cui / la cui / i cui / le cui** = dont (possession) : l'article s'accorde avec ce qui suit.
+» L'autore il cui libro… — L'auteur dont le livre…
+# Il quale
+Variable (il quale, la quale, i quali, le quali), il remplace che ou cui pour éviter l'ambiguïté : *la sorella di Marco, la quale…* · *alla quale, nel quale*.
+# « Dont » et « où »
+- dont (complément de verbe) → **di cui** : *il film di cui parli*
+- où → **dove** ou **in cui** : *la casa dove/in cui abito* ; quand temporel → **in cui / che** : *il giorno in cui sei nato*.
+# Chi
+« Celui qui, ceux qui », toujours au singulier : *Chi dorme non piglia pesci.*
+Ce qui / ce que = **quello che, ciò che** : *Fai ciò che vuoi.*`,
+q:[
+{c:"Le garçon qui parle :",o:["il ragazzo che parla","il ragazzo cui parla","il ragazzo chi parla"],a:0},
+{c:"La personne à qui je pense :",o:["la persona a cui penso","la persona che penso a","la persona a chi penso"],a:0},
+{c:"Le film dont tu parles :",o:["il film di cui parli","il film dont parli","il film che parli"],a:0},
+{c:"L'auteur dont le livre est célèbre :",o:["l'autore il cui libro è famoso","l'autore di cui il libro","l'autore cui il libro"],a:0},
+{c:"Ceux qui étudient réussissent :",o:["Chi studia riesce","Chi studiano riescono","Che studia riesce"],a:0},
+{f:"La città in ___ vivo è bella.",a:["cui"]},
+{f:"Il motivo per ___ sono qui.",a:["cui"]},
+{f:"Fai ___ che vuoi.",a:["quello","ciò"]},
+{r:"Le jour où tu es né",a:"Il giorno in cui sei nato"}
+]},
+{id:"g14", s:"Groupe nominal", t:"Interrogatifs et exclamatifs", ic:"⁉️", l:`
+# Les mots interrogatifs
+| italien | français
+| chi? | qui ?
+| che? / che cosa? / cosa? | que ? quoi ?
+| quale? quali? | quel ? lequel ? (qual è sans apostrophe !)
+| quanto? quanta? quanti? quante? | combien ?
+| dove? | où ?
+| quando? | quand ?
+| come? | comment ?
+| perché? | pourquoi ?
+» Che ore sono? — Quelle heure est-il ? · Di dov'è? — D'où êtes-vous ?
+» Quanti anni hai? — Quel âge as-tu ?
+! **Qual è** ne prend jamais d'apostrophe.
+# Exclamatifs
+- **Che** + nom/adjectif : *Che bello!* *Che peccato!* *Che bella giornata!*
+- **Quanto** : *Quanta gente!* — Que de monde !
+- **Come** : *Come sei cresciuto!* — Comme tu as grandi !
+- Interjections : Magari! (si seulement !), Peccato! Accidenti! Boh!`,
+q:[
+{c:"Quel âge as-tu ?",o:["Quanti anni hai?","Che età hai anni?","Quale anni hai?"],a:0},
+{c:"Quelle est ta couleur préférée ?",o:["Qual è il tuo colore preferito?","Qual'è il tuo colore preferito?","Che è il tuo colore preferito?"],a:0},
+{c:"Quelle heure est-il ?",o:["Che ore sono?","Quale ora è?","Quanta ora è?"],a:0},
+{c:"Que de monde !",o:["Quanta gente!","Che gente molta!","Come gente!"],a:0},
+{c:"Quel dommage !",o:["Che peccato!","Quale peccato!","Come peccato!"],a:0},
+{f:"___ (où) abiti?",a:["dove"]},
+{f:"___ (pourquoi) ridi?",a:["perché"]},
+{f:"Con ___ (qui) esci stasera?",a:["chi"]},
+{r:"Comme tu as grandi",a:"Come sei cresciuto"}
+]}
+];
+
+// Grammaire — partie 2 : groupe verbal
+const G2 = [
+{id:"g15", s:"Groupe verbal", t:"L'indicatif présent", ic:"⏱️", l:`
+# Trois conjugaisons
+| | parlare | vedere | dormire | finire (-isc-)
+| io | parlo | vedo | dormo | finisco
+| tu | parli | vedi | dormi | finisci
+| lui/lei | parla | vede | dorme | finisce
+| noi | parliamo | vediamo | dormiamo | finiamo
+| voi | parlate | vedete | dormite | finite
+| loro | parlano | vedono | dormono | finiscono
+! Beaucoup de verbes en -ire insèrent **-isc-** (sauf noi/voi) : capire, preferire, pulire, spedire.
+# Particularités orthographiques
+- -care / -gare : on ajoute **h** : cerco → cerchi, paghiamo
+- -ciare / -giare : un seul i : comincio → cominci, mangi
+# Essere et avere
+sono, sei, è, siamo, siete, sono · ho, hai, ha, abbiamo, avete, hanno
+# Irréguliers fréquents
+andare : vado, vai, va, andiamo, andate, vanno · fare : faccio, fai, fa, facciamo, fate, fanno · stare : sto, stai, sta… · dare : do, dai, dà… · venire : vengo, vieni, viene, veniamo, venite, vengono · uscire : esco, esci, esce, usciamo, uscite, escono · volere : voglio, vuoi, vuole, vogliamo, volete, vogliono · potere : posso, puoi, può… · dovere : devo, devi, deve…
+# Emplois
+- Action en cours : **stare + gérondif** → *Sto mangiando.* (je suis en train de manger)
+- Futur proche : *Domani parto.*
+- Depuis : **da** + présent → *Studio l'italiano da due anni.*`,
+q:[
+{f:"Io ___ (parlare) italiano.",a:["parlo"]},
+{f:"Tu ___ (capire) tutto.",a:["capisci"]},
+{f:"Loro ___ (finire) alle sei.",a:["finiscono"]},
+{f:"Noi ___ (mangiare) la pizza.",a:["mangiamo"]},
+{f:"Tu ___ (cercare) le chiavi.",a:["cerchi"]},
+{f:"Voi ___ (fare) colazione.",a:["fate"]},
+{f:"Loro ___ (andare) al mare.",a:["vanno"]},
+{f:"Io ___ (venire) con te.",a:["vengo"]},
+{f:"Lui ___ (potere) partire.",a:["può"]},
+{c:"Je suis en train de lire :",o:["Sto leggendo","Sono leggendo","Sto a leggere seulement"],a:0},
+{r:"J'étudie l'italien depuis deux ans",a:"Studio l'italiano da due anni"}
+]},
+{id:"g16", s:"Groupe verbal", t:"L'imparfait et le plus-que-parfait", ic:"🕰️", l:`
+# Formation de l'imparfait
+Radical + **-avo, -evo, -ivo** puis -vi, -va, -vamo, -vate, -vano.
+| parlare | vedere | dormire
+| parlavo | vedevo | dormivo
+| parlavi | vedevi | dormivi
+| parlava | vedeva | dormiva
+| parlavamo | vedevamo | dormivamo
+| parlavate | vedevate | dormivate
+| parlavano | vedevano | dormivano
+! L'accent de la 3e pers. du pluriel tombe sur l'antépénultième : par**la**vano.
+# Irréguliers
+- essere : ero, eri, era, eravamo, eravate, erano
+- fare → facevo · dire → dicevo · bere → bevevo · tradurre → traducevo · porre → ponevo
+# Emplois
+Description, habitude, action en cours dans le passé : *Da bambino giocavo sempre in giardino.*
+Politesse : *Volevo chiederti un favore.*
+# Plus-que-parfait
+Auxiliaire (avere / essere) à l'imparfait + participe passé :
+» avevo mangiato — j'avais mangé · ero partito/a — j'étais parti(e)
+Action antérieure à une autre action passée : *Quando sono arrivato, il treno era già partito.*`,
+q:[
+{f:"Da bambino io ___ (giocare) sempre fuori.",a:["giocavo"]},
+{f:"Noi ___ (essere) stanchi.",a:["eravamo"]},
+{f:"Loro ___ (fare) i compiti.",a:["facevano"]},
+{f:"Tu ___ (dire) sempre la verità.",a:["dicevi"]},
+{f:"Lei ___ (bere) molto caffè.",a:["beveva"]},
+{f:"Voi ___ (dormire) ancora.",a:["dormivate"]},
+{c:"Quand je suis arrivé, le train était parti :",o:["…il treno era già partito","…il treno aveva già partito","…il treno partiva già"],a:0},
+{c:"J'avais mangé :",o:["avevo mangiato","ero mangiato","avevo mangiando"],a:0},
+{c:"Je voulais te demander un service :",o:["Volevo chiederti un favore","Ho voluto chiederti un favore","Vorrei chiederti un servizio"],a:0},
+{r:"Il faisait beau et nous étions heureux",a:"Faceva bel tempo ed eravamo felici"}
+]},
+{id:"g17", s:"Groupe verbal", t:"Passé composé, simple et antérieur", ic:"📜", l:`
+# Passato prossimo
+avere / essere au présent + participe passé (-ato, -uto, -ito).
+» ho parlato, ho venduto, sono partito/a
+Avec **essere**, le participe s'accorde avec le sujet : *Maria è arrivata. I ragazzi sono usciti.*
+Participes irréguliers : fatto, detto, scritto, letto, visto, preso, messo, aperto, chiuso, rimasto, venuto, nato, morto, stato, vissuto, chiesto, risposto, scelto, rotto, corso, bevuto.
+# Passato remoto (passé simple)
+Beaucoup plus vivant qu'en français, surtout à l'écrit, dans le Sud, et pour les faits historiques.
+| parlare | credere | dormire
+| parlai | credei (credetti) | dormii
+| parlasti | credesti | dormisti
+| parlò | credé (credette) | dormì
+| parlammo | credemmo | dormimmo
+| parlaste | credeste | dormiste
+| parlarono | crederono (credettero) | dormirono
+Irréguliers (forme 1-3-3) : avere → ebbi, avesti, ebbe, avemmo, aveste, ebbero · essere → fui, fosti, fu, fummo, foste, furono · fare → feci · dire → dissi · venire → venni · vedere → vidi · prendere → presi · scrivere → scrissi · nascere → nacqui · volere → volli · sapere → seppi · conoscere → conobbi · leggere → lessi · mettere → misi
+» Dante nacque a Firenze nel 1265.
+# Choix prossimo / remoto
+Prossimo = passé lié au présent (*Stamattina ho bevuto un caffè*). Remoto = passé coupé du présent, récit, histoire.
+# Trapassato remoto (passé antérieur)
+Auxiliaire au passé simple + participe, après **appena, dopo che, quando** : *Dopo che ebbe finito, uscì.*`,
+q:[
+{f:"Ieri io ___ (mangiare) la pizza. (passato prossimo)",a:["ho mangiato"]},
+{f:"Maria ___ (arrivare) ieri. (passato prossimo)",a:["è arrivata"]},
+{f:"I ragazzi ___ (uscire) presto. (passato prossimo)",a:["sono usciti"]},
+{f:"Ho ___ (fare) i compiti.",a:["fatto"]},
+{f:"Hai ___ (leggere) il libro?",a:["letto"]},
+{f:"Ho ___ (prendere) il treno.",a:["preso"]},
+{c:"Dante est né à Florence :",o:["Dante nacque a Firenze","Dante nasceva a Firenze","Dante nascé a Firenze"],a:0},
+{c:"Passé simple de « essere », 3e sing. :",o:["fu","fosse","era"],a:0},
+{c:"Passé simple de « fare », 1re sing. :",o:["feci","facei","fece"],a:0},
+{c:"Passé simple de « parlare », 3e plur. :",o:["parlarono","parlorono","parlavano"],a:0},
+{c:"Passé simple de « dire », 3e sing. :",o:["disse","dicette","dicé"],a:0},
+{r:"Ce matin j'ai bu un café",a:"Stamattina ho bevuto un caffè"}
+]},
+{id:"g18", s:"Groupe verbal", t:"Futur et conditionnel", ic:"🔮", l:`
+# Futur simple
+Infinitif sans -e final ; **-are → -er-** :
+| parlare | vedere | dormire
+| parlerò | vedrò | dormirò
+| parlerai | vedrai | dormirai
+| parlerà | vedrà | dormirà
+| parleremo | vedremo | dormiremo
+| parlerete | vedrete | dormirete
+| parleranno | vedranno | dormiranno
+- -care/-gare → -cherò, -gherò : cercherò, pagherò · -ciare/-giare → -cerò, -gerò : comincerò, mangerò
+- Radicaux contractés : andrò, avrò, dovrò, potrò, saprò, vedrò, vivrò · berrò, rimarrò, terrò, vorrò, verrò · sarò · farò, darò, starò
+# Emplois du futur
+Futur réel ; **hypothèse sur le présent** : *Sarà vero.* — C'est sans doute vrai. *Che ore saranno?*
+Futur antérieur : sarò arrivato, avrò finito.
+# Conditionnel présent
+Même radical que le futur + **-ei, -esti, -ebbe, -emmo, -este, -ebbero** :
+» parlerei, parleresti, parlerebbe, parleremmo, parlereste, parlerebbero
+» vorrei, potrei, dovrei, sarei, avrei, andrei
+# Conditionnel passé
+avrei / sarei + participe : *Sarei venuto.*
+! **Futur dans le passé** = conditionnel **passé** en italien : *Ha detto che sarebbe venuto.* — Il a dit qu'il viendrait.`,
+q:[
+{f:"Domani io ___ (parlare) con lui.",a:["parlerò"]},
+{f:"Noi ___ (andare) a Roma.",a:["andremo"]},
+{f:"Tu ___ (essere) contento.",a:["sarai"]},
+{f:"Loro ___ (venire) domani.",a:["verranno"]},
+{f:"Io ___ (pagare) il conto.",a:["pagherò"]},
+{f:"Io ___ (volere) un caffè. (conditionnel)",a:["vorrei"]},
+{f:"Tu ___ (potere) aiutarmi? (conditionnel)",a:["potresti"]},
+{c:"Il a dit qu'il viendrait :",o:["Ha detto che sarebbe venuto","Ha detto che verrebbe","Ha detto che verrà"],a:0},
+{c:"« Saranno le dieci » signifie :",o:["Il est sans doute dix heures","Il sera dix heures demain","Il était dix heures"],a:0},
+{c:"Futur de « bere », 1re sing. :",o:["berrò","beverò","berò"],a:0},
+{r:"J'aimerais aller en Italie",a:"Mi piacerebbe andare in Italia"}
+]},
+{id:"g19", s:"Groupe verbal", t:"Le subjonctif et la concordance des temps", ic:"🌀", l:`
+# Subjonctif présent
+| parlare | vedere | dormire | finire
+| parli | veda | dorma | finisca
+| parli | veda | dorma | finisca
+| parli | veda | dorma | finisca
+| parliamo | vediamo | dormiamo | finiamo
+| parliate | vediate | dormiate | finiate
+| parlino | vedano | dormano | finiscano
+! Les trois personnes du singulier sont identiques : on garde souvent le pronom (che io / che tu).
+Irréguliers : essere → sia · avere → abbia · andare → vada · fare → faccia · dare → dia · stare → stia · venire → venga · volere → voglia · potere → possa · dovere → debba · sapere → sappia · uscire → esca
+# Subjonctif imparfait (très utilisé !)
+Radical de l'imparfait + **-ssi, -ssi, -sse, -ssimo, -ste, -ssero** :
+» parlassi, vedessi, dormissi · essere → fossi · fare → facessi · dire → dicessi · dare → dessi · stare → stessi
+# Temps composés
+Passé : abbia parlato / sia venuto · Plus-que-parfait : avessi parlato / fossi venuto
+# Concordance (contrairement au français, elle est respectée)
+| principale | simultanéité | antériorité
+| présent/futur : Penso che… | sia | sia stato
+| passé/conditionnel : Pensavo che… | fosse | fosse stato
+» Credo che Marco sia malato. · Credevo che Marco fosse malato.
+» Vorrei che tu venissi. — Je voudrais que tu viennes.`,
+q:[
+{f:"Penso che lui ___ (essere) stanco.",a:["sia"]},
+{f:"Credo che loro ___ (avere) ragione.",a:["abbiano"]},
+{f:"Spero che tu ___ (venire) alla festa.",a:["venga"]},
+{f:"È importante che voi ___ (capire).",a:["capiate"]},
+{f:"Pensavo che lui ___ (essere) italiano.",a:["fosse"]},
+{f:"Vorrei che tu ___ (parlare) più piano.",a:["parlassi"]},
+{f:"Volevo che loro ___ (fare) i compiti.",a:["facessero"]},
+{c:"Je crois qu'il est déjà parti :",o:["Credo che sia già partito","Credo che è già partito","Credo che fosse già partito"],a:0},
+{c:"Subjonctif présent de « andare », 3e sing. :",o:["vada","vadi","anda"],a:0},
+{c:"Subjonctif imparfait de « dare », 1re sing. :",o:["dessi","dassi","dasse"],a:0},
+{r:"Je voudrais que tu viennes avec moi",a:"Vorrei che tu venissi con me"}
+]},
+{id:"g20", s:"Groupe verbal", t:"Les emplois du subjonctif", ic:"💭", l:`
+# Après les verbes d'opinion, de doute, de volonté, de sentiment
+pensare, credere, ritenere, supporre, dubitare, sperare, volere, temere, avere paura che, essere contento che…
+» Credo che abbia ragione. — Je crois qu'il a raison.
+! Différence clé avec le français : **penser / croire que** + subjonctif en italien !
+# Après les tournures impersonnelles
+bisogna che, è necessario che, è possibile che, è meglio che, sembra che, pare che, è strano che.
+» Sembra che piova. — On dirait qu'il pleut.
+# Après certaines conjonctions
+benché, sebbene, nonostante (bien que) · affinché, perché (pour que) · prima che (avant que) · purché, a patto che (pourvu que) · senza che (sans que) · nel caso che (au cas où)
+# Dans les interrogatives indirectes et relatives
+» Non so se sia vero. — Je ne sais pas si c'est vrai. (registre soigné)
+» Cerco una persona che parli cinese.
+» È il film più bello che io abbia mai visto.
+# En proposition principale
+Souhait ou regret : *Magari fosse vero!* — Si seulement c'était vrai ! · Vouvoiement à l'impératif : *Venga!* *Si accomodi!*
+# Après « se » (hypothèse)
+*Se avessi tempo, verrei.* (→ chapitre Circonstancielles 2)`,
+q:[
+{c:"Je pense qu'il a raison :",o:["Penso che abbia ragione","Penso che ha ragione","Penso che avesse ragione"],a:0},
+{c:"Bien qu'il pleuve, je sors :",o:["Benché piova, esco","Benché piove, esco","Benché pioverà, esco"],a:0},
+{c:"Avant que tu partes :",o:["prima che tu parta","prima che tu parti","prima di tu parta"],a:0},
+{c:"Si seulement c'était vrai !",o:["Magari fosse vero!","Magari è vero!","Magari sia vero!"],a:0},
+{f:"Bisogna che tu ___ (studiare) di più.",a:["studi"]},
+{f:"Sembra che ___ (piovere).",a:["piova"]},
+{f:"Cerco qualcuno che ___ (sapere) il cinese.",a:["sappia"]},
+{f:"È il libro più bello che io ___ mai letto.",a:["abbia"]},
+{c:"Asseyez-vous ! (Lei)",o:["Si accomodi!","Accomodatevi! (Lei)","Si accomoda!"],a:0},
+{r:"Je te le dis pour que tu le saches",a:"Te lo dico perché tu lo sappia"}
+]},
+{id:"g21", s:"Groupe verbal", t:"L'impératif", ic:"📢", l:`
+# Formes
+| | parlare | prendere | dormire | finire
+| tu | parla! | prendi! | dormi! | finisci!
+| Lei | parli! | prenda! | dorma! | finisca!
+| noi | parliamo! | prendiamo! | dormiamo! | finiamo!
+| voi | parlate! | prendete! | dormite! | finite!
+| Loro | parlino! | prendano! | dormano! | finiscano!
+! Lei et Loro empruntent le **subjonctif présent**.
+# Irréguliers (tu)
+essere → sii · avere → abbi · andare → va' / vai · dare → da' / dai · fare → fa' / fai · stare → sta' / stai · dire → di'
+# L'impératif négatif
+**tu : non + infinitif** → *Non parlare!* *Non andare!* Autres personnes : non + impératif → *Non parlate!*
+# Pronoms
+Soudés à la fin pour tu, noi, voi : *Dimmi!* *Prendiamolo!* *Alzatevi!*
+Avec va', da', fa', sta', di' : **consonne doublée** → dammi, fallo, dille, vacci, stammi bene (sauf gli : dagli).
+Avec Lei : pronom **devant** → *Mi dica!* *Si sieda!*
+Négatif tu : *Non dirmelo! / Non me lo dire!*`,
+q:[
+{c:"Parle ! (tu)",o:["Parla!","Parli!","Parlate!"],a:0},
+{c:"Ne parle pas ! (tu)",o:["Non parlare!","Non parla!","Non parli!"],a:0},
+{c:"Venez ! (Lei)",o:["Venga!","Vieni!","Venite! (Lei)"],a:0},
+{c:"Dis-moi !",o:["Dimmi!","Dimi!","Mi di'!"],a:0},
+{c:"Fais-le !",o:["Fallo!","Falo!","Fa'lo!"],a:0},
+{c:"Sois gentil ! (tu)",o:["Sii gentile!","Sia gentile!","Essi gentile!"],a:0},
+{f:"Ragazzi, ___ (alzarsi) subito! (voi)",a:["alzatevi"]},
+{f:"Signora, ___ (sedersi), prego!",a:["si sieda","si segga"]},
+{f:"Non ___ (andare) via! (tu)",a:["andare"]},
+{c:"Donne-lui (à lui) le livre !",o:["Dagli il libro!","Daggli il libro!","Dalli il libro!"],a:0},
+{r:"Dites-moi madame",a:"Mi dica signora"}
+]},
+{id:"g22", s:"Groupe verbal", t:"Infinitif, gérondif et participe", ic:"🔁", l:`
+# L'infinitif
+- Peut être sujet, souvent avec article : *(Il) fumare fa male.*
+- Infinitif passé : avere / essere + participe : *Dopo aver mangiato…* *Dopo essere uscito…*
+- Avec les prépositions : *Ho deciso di partire.* *Comincio a capire.* *Sono venuto per vederti.*
+# Le gérondif (invariable)
+-are → **-ando** · -ere/-ire → **-endo** : parlando, vedendo, dormendo. Irréguliers : facendo, dicendo, bevendo, traducendo, ponendo.
+Emplois :
+- **stare + gérondif** : action en cours → *Sta piovendo.*
+- manière, moyen, cause, temps, condition (sans préposition !) : *Sbagliando s'impara.* — C'est en se trompant qu'on apprend.
+- Gérondif passé : *Avendo finito, sono uscito.*
+! Le « en » du gérondif français ne se traduit pas : en marchant = **camminando**.
+# Le participe
+- Présent (-ante, -ente) : surtout adjectif ou nom → *cantante, interessante*.
+- Passé : temps composés, adjectif, ou **proposition participiale** : *Finito il lavoro, siamo usciti.* — Une fois le travail fini…
+- Pronoms soudés : *Vistolo, lo salutai.*`,
+q:[
+{c:"En marchant :",o:["camminando","in camminando","camminante"],a:0},
+{c:"Il pleut (en ce moment) :",o:["Sta piovendo","È piovendo","Sta piovuto"],a:0},
+{f:"Gérondif de « fare » : ___",a:["facendo"]},
+{f:"Gérondif de « dire » : ___",a:["dicendo"]},
+{f:"Gérondif de « leggere » : ___",a:["leggendo"]},
+{c:"Fumer nuit à la santé :",o:["Fumare fa male alla salute","Fumando fa male","Di fumare fa male"],a:0},
+{c:"Après avoir mangé :",o:["Dopo aver mangiato","Dopo di mangiare","Dopo mangiando"],a:0},
+{c:"Une fois le travail fini, nous sommes sortis :",o:["Finito il lavoro, siamo usciti","Finendo il lavoro, siamo usciti","Il lavoro finito che, siamo usciti"],a:0},
+{f:"J'ai décidé de partir : Ho deciso ___ partire.",a:["di"]},
+{r:"C'est en se trompant qu'on apprend",a:"Sbagliando s'impara"}
+]},
+{id:"g23", s:"Groupe verbal", t:"Le choix des auxiliaires", ic:"⚖️", l:`
+# Avere
+Verbes transitifs (avec COD) et la plupart des intransitifs d'activité : *Ho mangiato. Ho dormito. Ho camminato. Ho riso.*
+# Essere
+- essere lui-même : **sono stato** (j'ai été !)
+- les verbes de mouvement/changement d'état : andare, venire, partire, arrivare, entrare, uscire, tornare, nascere, morire, diventare, crescere
+- les verbes d'état : stare, restare, rimanere
+- **tous les verbes pronominaux** : *Mi sono alzato.* *Ci siamo divertiti.*
+- les verbes impersonnels et « piacere » type : *Mi è piaciuto.* *È successo.* *È costato molto.* *È bastato.*
+- la forme passive : *È stato invitato.*
+! Différences avec le français : **sono stato** (j'ai été), **è piaciuto**, **è costato**, **è durato**, **è sembrato**, **mi sono lavato le mani**.
+# Verbes à double auxiliaire
+Selon qu'ils ont un COD ou non :
+» Ho cominciato il lavoro. / Il film è cominciato.
+» Ho passato le vacanze al mare. / Sono passato da te.
+» Ho finito il libro. / La lezione è finita.
+Verbes météo : *È piovuto / Ha piovuto* (les deux sont admis).
+# Les modaux (dovere, potere, volere)
+Ils prennent l'auxiliaire du verbe qui suit : *Sono dovuto partire.* *Ho dovuto lavorare.*`,
+q:[
+{c:"J'ai été malade :",o:["Sono stato malato","Ho stato malato","Ho essuto malato"],a:0},
+{c:"Le film m'a plu :",o:["Il film mi è piaciuto","Il film mi ha piaciuto","Il film mi ha piaciuta"],a:0},
+{c:"Nous nous sommes amusés :",o:["Ci siamo divertiti","Ci abbiamo divertiti","Siamo divertito"],a:0},
+{c:"Ça a coûté cher :",o:["È costato caro","Ha costato caro","È costata caro"],a:0},
+{c:"Le film a commencé :",o:["Il film è cominciato","Il film ha cominciato","Il film è cominciata"],a:0},
+{c:"J'ai commencé le travail :",o:["Ho cominciato il lavoro","Sono cominciato il lavoro"],a:0},
+{c:"J'ai dû partir :",o:["Sono dovuto partire","Ho dovuto partito","Sono dovuta partito"],a:0},
+{f:"Anna ___ partita ieri.",a:["è"]},
+{f:"Io ___ dormito bene.",a:["ho"]},
+{f:"Loro ___ rimasti a casa.",a:["sono"]},
+{r:"Elle s'est lavé les mains",a:"Si è lavata le mani"}
+]}
+];
+
+// Grammaire — partie 3 : la phrase + traduction
+const G3 = [
+{id:"g24", s:"La phrase", t:"Les adverbes", ic:"🏃", l:`
+# Formation en -mente
+Adjectif au **féminin** + -mente : lento → lentamente, felice → felicemente.
+Adjectifs en **-le / -re** : on supprime le e → facile → facilmente, regolare → regolarmente.
+! Irréguliers : buono → **bene**, cattivo → **male**, violento → violentemente, leggero → leggermente.
+# Adverbes courants
+- Manière : bene, male, così, piano (doucement), insieme, volentieri (volontiers)
+- Temps : adesso / ora, subito, presto (tôt / vite), tardi, già, ancora, sempre, mai, spesso, ieri, oggi, domani, dopodomani, poi, prima
+- Lieu : qui / qua, lì / là, sopra, sotto, dentro, fuori, davanti, dietro, vicino, lontano, ovunque
+- Quantité : molto, poco, troppo, tanto, abbastanza, più, meno, quasi
+- Affirmation / négation : sì, certo, proprio, davvero, no, non, neanche / nemmeno / neppure (même pas, non plus)
+# Place
+Généralement **après le verbe**. Aux temps composés, già, mai, ancora, sempre, più se glissent entre auxiliaire et participe : *Ho già mangiato. Non sono mai stato a Napoli.*
+# La négation
+**non** devant le verbe. Avec mai, niente, nessuno, più placés après : *Non vado mai al cinema. Non lo vedo più.*
+» Neanche io. — Moi non plus.`,
+q:[
+{f:"Adverbe de « lento » : ___",a:["lentamente"]},
+{f:"Adverbe de « facile » : ___",a:["facilmente"]},
+{f:"Adverbe de « regolare » : ___",a:["regolarmente"]},
+{c:"Il parle bien :",o:["Parla bene","Parla buono","Parla buonamente"],a:0},
+{c:"Je n'ai jamais été à Naples :",o:["Non sono mai stato a Napoli","Sono mai stato a Napoli","Non sono stato mai mai a Napoli"],a:0},
+{c:"Moi non plus :",o:["Neanche io","Anche io no","Io non più"],a:0},
+{c:"J'ai déjà mangé :",o:["Ho già mangiato","Già ho mangiato già","Ho mangiato ancora"],a:0},
+{c:"Volontiers !",o:["Volentieri!","Volontieri!","Volentiero!"],a:0},
+{c:"« presto » signifie :",o:["tôt / vite","prêt","près"],a:0},
+{r:"Je ne le vois plus",a:"Non lo vedo più"}
+]},
+{id:"g25", s:"La phrase", t:"Les prépositions di, a et in", ic:"📍", l:`
+# DI
+- Appartenance, matière, origine : *il libro di Marco, una borsa di pelle, Sono di Roma.*
+- Contenu, sujet : *un bicchiere d'acqua, un libro di storia*
+- Partitif : *del pane*
+- Comparaison : *più alto di me*
+- Temps : *di sera, d'estate, di lunedì*
+- Devant l'infinitif après de nombreux verbes : *Cerco di capire. Ho finito di lavorare.*
+# A
+- Lieu (villes, petites îles) et direction : *Vivo a Parigi. Vado a Roma.*
+- Certains lieux sans article : a casa, a scuola, a teatro, a letto
+- Heure, âge, moyen : *alle otto, a vent'anni, a piedi, a cavallo*
+- Manière : *fatto a mano, a righe*
+- COI : *Do il libro a Paolo.*
+- Devant l'infinitif : *Vado a dormire. Comincio a capire.*
+# IN
+- Pays, régions, grandes îles, continents : *Vado in Italia, in Sicilia, in Africa.*
+- Lieux sans article : in ufficio, in banca, in centro, in cucina, in montagna, in vacanza
+- Moyens de transport : *in macchina, in treno, in aereo* (mais a piedi)
+- Mois, saisons, années : *in maggio, in estate, nel 2020*
+- Durée pour faire quelque chose : *L'ho fatto in un'ora.*
+! Ville → **a** ; pays/région → **in** (même pour « au Portugal » : in Portogallo).`,
+q:[
+{c:"Je vis à Paris :",o:["Vivo a Parigi","Vivo in Parigi","Vivo da Parigi"],a:0},
+{c:"Je vais en Italie :",o:["Vado in Italia","Vado a Italia","Vado all'Italia"],a:0},
+{c:"Je pars en voiture :",o:["Parto in macchina","Parto a macchina","Parto con macchina seulement"],a:0},
+{c:"J'y vais à pied :",o:["Ci vado a piedi","Ci vado in piedi","Ci vado di piedi"],a:0},
+{c:"Un sac en cuir :",o:["una borsa di pelle","una borsa in pelle de","una borsa a pelle"],a:0},
+{f:"Sono ___ Milano. (je suis de Milan)",a:["di"]},
+{f:"Comincio ___ capire.",a:["a"]},
+{f:"Cerco ___ dormire.",a:["di"]},
+{f:"Lavoro ___ ufficio.",a:["in"]},
+{f:"Ci vediamo ___ (à les) otto.",a:["alle"]},
+{r:"Je vais en Sicile en été",a:"Vado in Sicilia in estate"}
+]},
+{id:"g26", s:"La phrase", t:"Les prépositions da, su, per, fra / tra", ic:"🧭", l:`
+# DA
+- Provenance : *Vengo da Roma. Esco dall'ufficio.*
+- Chez (une personne) : *Vado da Marco, dal medico.*
+- Depuis : *Abito qui da tre anni.*
+- Agent du passif : *scritto da Dante*
+- Usage, destination : *occhiali da sole, scarpe da tennis, macchina da scrivere*
+- Comme / en tant que : *da bambino* (quand j'étais enfant), *comportarsi da amico*
+- Quelque chose à faire : *Ho molto da fare. Qualcosa da bere?*
+# SU
+- Sur : *sul tavolo* · Au sujet de : *un libro sulla guerra* · Environ : *sui trent'anni* · Proportion : *tre su dieci*
+# PER
+- But, destination : *Studio per imparare. Parto per Roma.*
+- À travers : *Passeggio per la città.* · Cause : *per la pioggia*
+- Durée : *Ho lavorato per due ore.*
+# FRA / TRA (identiques, choix euphonique)
+- Entre, parmi : *tra Roma e Napoli, fra amici*
+- **Dans** (futur) : *Arrivo fra dieci minuti.* — J'arrive dans dix minutes.
+# CON, SENZA
+*con mia madre, con piacere, caffè senza zucchero*
+! « Chez le médecin » = **dal** medico ; « depuis deux ans » = **da** due anni ; « dans une heure » = **fra / tra** un'ora.`,
+q:[
+{c:"Je vais chez le médecin :",o:["Vado dal medico","Vado al medico","Vado chez il medico"],a:0},
+{c:"J'habite ici depuis trois ans :",o:["Abito qui da tre anni","Abito qui per tre anni","Abito qui fra tre anni"],a:0},
+{c:"J'arrive dans dix minutes :",o:["Arrivo fra dieci minuti","Arrivo in dieci minuti","Arrivo da dieci minuti"],a:0},
+{c:"Des lunettes de soleil :",o:["occhiali da sole","occhiali di sole","occhiali per sole"],a:0},
+{c:"Quand j'étais enfant :",o:["da bambino","come bambino","di bambino"],a:0},
+{c:"Je pars pour Rome :",o:["Parto per Roma","Parto a Roma","Parto da Roma"],a:0},
+{f:"Ho molto ___ fare.",a:["da"]},
+{f:"Il libro è ___ (sur le) tavolo.",a:["sul"]},
+{f:"La Divina Commedia è stata scritta ___ Dante.",a:["da"]},
+{f:"Siamo ___ amici. (entre)",a:["tra","fra"]},
+{r:"Je me promène dans la ville",a:"Passeggio per la città"}
+]},
+{id:"g27", s:"La phrase", t:"Phrases déclaratives, interrogatives, exclamatives", ic:"💬", l:`
+# Déclarative
+Ordre souple, sujet souvent omis. Le sujet peut suivre le verbe pour le mettre en relief : *È arrivato Marco.* — Marco est arrivé.
+# Interrogative totale
+Même ordre que l'affirmative, **seule l'intonation monte** : *Parli italiano?* Pas d'inversion, pas d'« est-ce que ».
+# Interrogative partielle
+Mot interrogatif + verbe + (sujet) : *Dove abita Laura? Quando parte il treno?*
+Les prépositions restent devant le mot interrogatif : *Di chi è? A che cosa pensi? Con chi esci?*
+# Questions indirectes
+*Mi chiedo dove sia (è) andato.* · *Non so se venga (viene).*
+# Négative
+non + verbe ; doubles négations obligatoires : *Non ho visto nessuno. Non c'è niente.*
+# Exclamatives
+*Che bello! Quanto sei gentile! Come parli bene! Che bella sorpresa!*
+# Phrases nominales et mise en relief
+« C'est … qui » : *Sono io che pago / Pago io.* — C'est moi qui paie.
+Dislocation : *Il caffè, lo prendo amaro.* — Le café, je le prends sans sucre.`,
+q:[
+{c:"Est-ce que tu parles italien ?",o:["Parli italiano?","Est che parli italiano?","Parli tu italiano?"],a:0},
+{c:"À qui est-ce ?",o:["Di chi è?","A chi è?","Chi è di?"],a:0},
+{c:"À quoi penses-tu ?",o:["A che cosa pensi?","Che cosa pensi a?","Di che pensi?"],a:0},
+{c:"C'est moi qui paie :",o:["Pago io","È io che pago","Io è che pago"],a:0},
+{c:"Il n'y a rien :",o:["Non c'è niente","C'è niente","Non c'è non niente"],a:0},
+{f:"Con ___ (qui) parli?",a:["chi"]},
+{c:"Le café, je le prends amer :",o:["Il caffè, lo prendo amaro","Il caffè, prendo amaro lo","Il caffè, la prendo amaro"],a:0},
+{r:"Quand part le train",a:"Quando parte il treno"},
+{r:"Comme tu parles bien",a:"Come parli bene"}
+]},
+{id:"g28", s:"La phrase", t:"Phrases passives et impersonnelles", ic:"🔄", l:`
+# Le passif
+- **essere** + participe (accordé) : *La lettera è scritta da Anna.*
+- **venire** + participe (temps simples seulement, souligne l'action) : *La porta viene chiusa alle otto.*
+- **andare** + participe = obligation : *Questo lavoro va fatto subito.* — Ce travail doit être fait tout de suite.
+- **si passivant** : *Qui si vendono giornali.* — Ici on vend des journaux. (verbe accordé avec le nom)
+# Le « si » impersonnel (= on)
+*In Italia si mangia bene.* — verbe à la 3e sing.
+Avec un adjectif ou un participe → **pluriel** : *Quando si è giovani…* *Ci si è divertiti.*
+Avec un verbe pronominal : **ci si** → *Ci si alza presto.*
+# Verbes impersonnels
+- Météo : piove, nevica, tuona, fa caldo, fa freddo
+- bisogna, occorre, basta, conviene, sembra, pare, succede, capita
+- *C'è / ci sono* = il y a : *C'è un problema. Ci sono due problemi.*
+- *Mi serve / mi servono* = j'ai besoin de · *Mi piace / mi piacciono* : le verbe s'accorde avec la chose aimée.`,
+q:[
+{c:"La lettre est écrite par Anna :",o:["La lettera è scritta da Anna","La lettera è scritto da Anna","La lettera è scritta per Anna"],a:0},
+{c:"Ici on vend des journaux :",o:["Qui si vendono giornali","Qui si vende giornali","Qui vendono si giornali"],a:0},
+{c:"Ce travail doit être fait :",o:["Questo lavoro va fatto","Questo lavoro va fare","Questo lavoro vada fatto"],a:0},
+{c:"Il y a deux problèmes :",o:["Ci sono due problemi","C'è due problemi","Ha due problemi"],a:0},
+{c:"Quand on est jeune :",o:["Quando si è giovani","Quando si è giovane","Quando si sono giovani"],a:0},
+{c:"On se lève tôt :",o:["Ci si alza presto","Si si alza presto","Si alza presto (on)"],a:0},
+{f:"Mi ___ (piacere) gli spaghetti.",a:["piacciono"]},
+{f:"Mi ___ (piacere) la pizza.",a:["piace"]},
+{f:"Oggi fa ___ (chaud).",a:["caldo"]},
+{r:"En Italie on mange bien",a:"In Italia si mangia bene"}
+]},
+{id:"g29", s:"La phrase", t:"La coordination", ic:"➕", l:`
+# Les conjonctions de coordination
+| italien | français
+| e (ed devant e-) | et
+| o, oppure | ou
+| ma, però | mais
+| anzi | au contraire, et même
+| invece | en revanche, au lieu de
+| quindi, dunque, perciò, allora | donc
+| infatti | en effet
+| cioè | c'est-à-dire
+| né … né | ni … ni
+| sia … sia / sia … che | aussi bien … que
+| o … o | ou … ou
+| non solo … ma anche | non seulement … mais aussi
+| neanche, nemmeno, neppure | non plus, même pas
+| anche | aussi
+» Mi piace sia il mare che la montagna.
+» Non è stanco, anzi è pieno di energia.
+» Io bevo il tè, lui invece beve il caffè.
+! **né … né** : si la négation suit le verbe, on garde non → *Non voglio né carne né pesce.*`,
+q:[
+{c:"J'aime aussi bien la mer que la montagne :",o:["Mi piace sia il mare che la montagna","Mi piace o il mare o la montagna","Mi piace né il mare né la montagna"],a:0},
+{c:"Je ne veux ni viande ni poisson :",o:["Non voglio né carne né pesce","Voglio né carne né pesce","Non voglio ne carne ne pesce"],a:0},
+{c:"« invece » signifie :",o:["en revanche","en effet","donc"],a:0},
+{c:"« infatti » signifie :",o:["en effet","en fait","de toute façon"],a:0},
+{c:"« cioè » signifie :",o:["c'est-à-dire","pourtant","ainsi"],a:0},
+{c:"« anzi » signifie :",o:["au contraire, et même","avant","ensuite"],a:0},
+{f:"Io ___ (et) Elena.",a:["ed","e"]},
+{f:"Piove, ___ (donc) resto a casa.",a:["quindi","dunque","perciò","allora"]},
+{r:"Non seulement il est beau mais aussi intelligent",a:"Non solo è bello ma anche intelligente"}
+]},
+{id:"g30", s:"La phrase", t:"Les subordonnées complétives", ic:"🧱", l:`
+# Che + indicatif
+Après les verbes de certitude, déclaration, perception : sapere, dire, vedere, sentire, essere sicuro, è vero che…
+» So che hai ragione. · Ha detto che arriva domani.
+# Che + subjonctif
+Après opinion, doute, volonté, sentiment, et les tournures impersonnelles :
+» Credo che sia vero. · Voglio che tu venga. · È meglio che tu parta.
+# L'infinitif (même sujet)
+Quand les deux verbes ont le même sujet, on préfère **di + infinitif** :
+» Penso di partire domani. (≠ Penso che parta)
+» Spero di vederti presto.
+Sans préposition après les verbes de volonté, les modaux et les impersonnels : *Voglio partire. Bisogna studiare. È importante capire.*
+# Interrogatives indirectes
+se, chi, cosa, dove, quando, come, perché + indicatif (courant) ou subjonctif (soigné) : *Non so dove abiti / abita.*
+# Discours indirect
+Les temps reculent : *« Vengo » → Ha detto che veniva.* *« Verrò » → Ha detto che sarebbe venuto.*`,
+q:[
+{c:"Je sais que tu as raison :",o:["So che hai ragione","So che abbia ragione","So di avere ragione"],a:0},
+{c:"Je pense partir demain :",o:["Penso di partire domani","Penso che parto domani","Penso partire domani"],a:0},
+{c:"J'espère te voir bientôt :",o:["Spero di vederti presto","Spero che ti vedo presto","Spero vederti presto"],a:0},
+{c:"Je veux que tu viennes :",o:["Voglio che tu venga","Voglio che tu vieni","Voglio di venire"],a:0},
+{c:"Il a dit qu'il viendrait :",o:["Ha detto che sarebbe venuto","Ha detto che verrebbe","Ha detto di venire"],a:0},
+{f:"È meglio che tu ___ (partire) subito.",a:["parta"]},
+{f:"Credo ___ aver capito. (même sujet)",a:["di"]},
+{f:"Bisogna ___ (studiare).",a:["studiare"]},
+{r:"Je ne sais pas où il habite",a:"Non so dove abita"}
+]},
+{id:"g31", s:"La phrase", t:"Les circonstancielles (1) : temps, cause, but, conséquence", ic:"⏳", l:`
+# Temps
+- quando (quand), mentre (pendant que), appena (dès que), dopo che, finché (non) (jusqu'à ce que), ogni volta che, da quando (depuis que) → indicatif
+- **prima che** + subjonctif / **prima di** + infinitif : *Prima di uscire, chiudi la finestra.*
+! Après quando / appena, si l'action est future → **futur** : *Quando arriverai, ti chiamerò.*
+# Cause
+perché, poiché, siccome (en tête de phrase), dato che, visto che + indicatif
+» Siccome piove, resto a casa.
+Gérondif : *Essendo stanco, sono andato a letto.*
+# But
+**perché, affinché + subjonctif** : *Te lo spiego perché tu capisca.*
+**per + infinitif** (même sujet) : *Studio per imparare.*
+# Conséquence
+così … che, tanto … che, talmente … che, al punto che, cosicché + indicatif
+» Era così stanco che si è addormentato.
+**da + infinitif** : *È così bello da sembrare finto.*`,
+q:[
+{c:"Quand tu arriveras, je t'appellerai :",o:["Quando arriverai, ti chiamerò","Quando arrivi, ti chiamerò seulement","Quando arriveresti, ti chiamo"],a:0},
+{c:"Avant de sortir, ferme la fenêtre :",o:["Prima di uscire, chiudi la finestra","Prima che uscire, chiudi","Avanti di uscire, chiudi"],a:0},
+{c:"Comme il pleut, je reste :",o:["Siccome piove, resto","Come piove, resto","Perché piove, resto (en tête)"],a:0},
+{c:"Je te l'explique pour que tu comprennes :",o:["Te lo spiego perché tu capisca","Te lo spiego per tu capisci","Te lo spiego perché tu capisci"],a:0},
+{c:"Il était si fatigué qu'il s'est endormi :",o:["Era così stanco che si è addormentato","Era così stanco da si è addormentato","Era tanto stanco come si è addormentato"],a:0},
+{f:"___ (pendant que) cucino, tu apparecchi.",a:["mentre"]},
+{f:"Studio ___ imparare.",a:["per"]},
+{f:"___ (dès que) arrivo, ti chiamo.",a:["appena"]},
+{r:"Étant fatigué je suis allé au lit",a:"Essendo stanco sono andato a letto"}
+]},
+{id:"g32", s:"La phrase", t:"Les circonstancielles (2) : hypothèse, concession, comparaison", ic:"🔀", l:`
+# La période hypothétique (très importante)
+| type | subordonnée « se » | principale
+| réel | se + présent/futur | présent / futur / impératif
+| possible (présent) | se + **subj. imparfait** | conditionnel présent
+| irréel (passé) | se + **subj. plus-que-parfait** | conditionnel passé
+» Se piove, resto a casa.
+» Se avessi tempo, verrei con te. — Si j'avais le temps, je viendrais.
+» Se avessi saputo, sarei venuto. — Si j'avais su, je serais venu.
+! Jamais de conditionnel après **se** ! (erreur classique : *se avrei*).
+Autres : purché, a patto che, a condizione che, nel caso che + subjonctif ; gérondif : *Volendo, puoi venire.*
+# Concession
+benché, sebbene, nonostante, malgrado + subjonctif : *Benché sia tardi, esco.*
+anche se + indicatif : *Anche se è tardi, esco.*
+per quanto + subjonctif : *Per quanto mi sforzi…*
+# Comparaison
+come, come se + subj. imparfait : *Parla come se fosse il capo.*
+più / meno … di quanto (non) + subjonctif ou indicatif : *È più facile di quanto pensassi.*`,
+q:[
+{c:"Si j'avais le temps, je viendrais :",o:["Se avessi tempo, verrei","Se avrei tempo, verrei","Se avevo tempo, venirei"],a:0},
+{c:"Si j'avais su, je serais venu :",o:["Se avessi saputo, sarei venuto","Se avrei saputo, sarei venuto","Se sapevo, venivo seulement"],a:0},
+{c:"S'il pleut, je reste :",o:["Se piove, resto","Se piova, resto","Se pioverebbe, resto"],a:0},
+{c:"Bien qu'il soit tard :",o:["Benché sia tardi","Benché è tardi","Anche se sia tardi"],a:0},
+{c:"Il parle comme s'il était le chef :",o:["Parla come se fosse il capo","Parla come se è il capo","Parla come se sarebbe il capo"],a:0},
+{f:"Se ___ (essere) ricco, viaggerei.",a:["fossi"]},
+{f:"Se tu studiassi, ___ (superare) l'esame.",a:["supereresti"]},
+{f:"Anche se ___ (piovere), esco.",a:["piove"]},
+{f:"È più facile di quanto ___ (pensare, io, subj. imp.).",a:["pensassi"]},
+{r:"Si j'avais de l'argent j'achèterais une maison",a:"Se avessi soldi comprerei una casa"}
+]},
+{id:"g33", s:"Traduction", t:"Trouver le mot juste & faux amis", ic:"🪤", l:`
+# Traduire les mots difficiles
+| français | italien
+| il y a (lieu) | c'è / ci sono
+| il y a (temps) | fa : *due anni fa*
+| depuis | da
+| dans (futur) | fra / tra
+| encore (toujours) / encore (de nouveau) | ancora / di nuovo
+| devoir (obligation) / il faut | dovere / bisogna, ci vuole
+| on | si / la gente / noi
+| aller (santé) | stare : *Come stai?*
+| plaire / aimer | piacere : *Mi piace* ; voler bene (aimer quelqu'un)
+| rendre visite | andare a trovare
+| attendre | aspettare
+| entendre / sentir | sentire
+# Faux amis classiques
+| italien | veut dire | ≠ français
+| caldo | chaud | froid = freddo
+| salire | monter | salir = sporcare
+| guardare | regarder | garder = tenere / custodire
+| burro | beurre | bureau = ufficio
+| fermare | arrêter | fermer = chiudere
+| camera | chambre | caméra = telecamera
+| autista | chauffeur | autiste = autistico
+| morbido | doux, moelleux | morbide = morboso
+| largo | large | long = lungo
+| subito | tout de suite | subit = improvviso
+| parenti | proches, famille | parents = genitori
+| tasto | touche (clavier) | tasse = tazza
+| gentile | aimable | gentil (aussi) mais *gentile signora* = chère madame
+| cantina | cave | cantine = mensa
+| lampo | éclair | lampe = lampada
+| ombrello | parapluie | ombrelle
+| salato | salé | salade = insalata
+| vedova | veuve | vedette = star / divo`,
+q:[
+{c:"« caldo » signifie :",o:["chaud","froid","calme"],a:0},
+{c:"« salire » signifie :",o:["monter","salir","saler"],a:0},
+{c:"« burro » signifie :",o:["beurre","bureau","bourreau"],a:0},
+{c:"« fermare » signifie :",o:["arrêter","fermer","ferrer"],a:0},
+{c:"Ferme la porte !",o:["Chiudi la porta!","Ferma la porta!","Serra la porta!"],a:0},
+{c:"« camera » signifie :",o:["chambre","caméra","camarade"],a:0},
+{c:"« subito » signifie :",o:["tout de suite","subi","subtil"],a:0},
+{c:"Mes parents (père et mère) :",o:["i miei genitori","i miei parenti","i miei padri"],a:0},
+{c:"Il y a deux ans :",o:["due anni fa","ci sono due anni","da due anni"],a:0},
+{c:"Je vais rendre visite à ma grand-mère :",o:["Vado a trovare mia nonna","Vado a visitare mia nonna seulement","Rendo visita a mia nonna"],a:0},
+{c:"« autista » signifie :",o:["chauffeur","autiste","auteur"],a:0},
+{c:"Une salade :",o:["un'insalata","una salata","un salato"],a:0}
+]}
+];
+
+// Vocabulaire — 21 thèmes (listes originales, plan calqué sur le Bescherelle)
+const VOC = [
+["v1","L'individu","🧑","il nome|le prénom;il cognome|le nom de famille;l'età|l'âge;alto|grand (taille);basso|petit (taille);magro|mince;grasso|gros;biondo|blond;castano|châtain;i capelli|les cheveux;gli occhi|les yeux;la barba|la barbe;simpatico|sympathique;antipatico|antipathique;timido|timide;gentile|aimable;pigro|paresseux;allegro|joyeux;nato a|né à;il carattere|le caractère"],
+["v2","La famille","👨‍👩‍👧","il padre|le père;la madre|la mère;i genitori|les parents;il fratello|le frère;la sorella|la sœur;il figlio|le fils;la figlia|la fille (enfant);il nonno|le grand-père;la nonna|la grand-mère;lo zio|l'oncle;la zia|la tante;il cugino|le cousin;il nipote|le neveu / petit-fils;il marito|le mari;la moglie|l'épouse;il suocero|le beau-père;i parenti|la famille élargie;sposarsi|se marier;il fidanzato|le fiancé;celibe|célibataire (homme)"],
+["v3","Le corps","🫀","la testa|la tête;il viso|le visage;il naso|le nez;la bocca|la bouche;l'orecchio|l'oreille;il collo|le cou;la spalla|l'épaule;il braccio|le bras;la mano|la main;il dito|le doigt;la gamba|la jambe;il ginocchio|le genou;il piede|le pied;la schiena|le dos;la pancia|le ventre;il cuore|le cœur;la pelle|la peau;il dente|la dent;la lingua|la langue;il sangue|le sang"],
+["v4","Sentiments et émotions","❤️","la gioia|la joie;la tristezza|la tristesse;la rabbia|la colère;la paura|la peur;l'amore|l'amour;l'odio|la haine;la gelosia|la jalousie;la vergogna|la honte;felice|heureux;triste|triste;arrabbiato|en colère;preoccupato|inquiet;annoiarsi|s'ennuyer;innamorarsi|tomber amoureux;piangere|pleurer;ridere|rire;sorridere|sourire;la speranza|l'espoir;deluso|déçu;sorpreso|surpris"],
+["v5","La maison","🏠","la casa|la maison;l'appartamento|l'appartement;la camera da letto|la chambre;il bagno|la salle de bains;la cucina|la cuisine;il soggiorno|le séjour;la finestra|la fenêtre;la porta|la porte;il tetto|le toit;il pavimento|le sol;il muro|le mur;le scale|l'escalier;l'ascensore|l'ascenseur;il letto|le lit;il divano|le canapé;l'armadio|l'armoire;la sedia|la chaise;il tavolo|la table;l'affitto|le loyer;il giardino|le jardin"],
+["v6","La cuisine et les repas","🍝","la colazione|le petit-déjeuner;il pranzo|le déjeuner;la cena|le dîner;il pane|le pain;il formaggio|le fromage;la carne|la viande;il pesce|le poisson;le verdure|les légumes;la frutta|les fruits;l'uovo|l'œuf;il burro|le beurre;l'olio|l'huile;il sale|le sel;lo zucchero|le sucre;il bicchiere|le verre;la forchetta|la fourchette;il coltello|le couteau;il cucchiaio|la cuillère;il piatto|l'assiette / le plat;cucinare|cuisiner;il conto|l'addition"],
+["v7","La ville","🏙️","la città|la ville;la strada|la rue;la piazza|la place;il marciapiede|le trottoir;l'incrocio|le carrefour;il semaforo|le feu tricolore;il ponte|le pont;il quartiere|le quartier;il municipio|la mairie;la chiesa|l'église;il centro|le centre-ville;la periferia|la banlieue;il parcheggio|le parking;la fermata|l'arrêt;l'autobus|le bus;la metropolitana|le métro;il traffico|la circulation;a destra|à droite;a sinistra|à gauche;sempre dritto|tout droit"],
+["v8","Les courses","🛒","fare la spesa|faire les courses;il negozio|le magasin;il supermercato|le supermarché;il mercato|le marché;il panificio|la boulangerie;la macelleria|la boucherie;la farmacia|la pharmacie;il prezzo|le prix;caro|cher;economico|bon marché;lo sconto|la remise;i saldi|les soldes;lo scontrino|le ticket de caisse;la cassa|la caisse;pagare|payer;il resto|la monnaie rendue;la taglia|la taille (vêtement);provare|essayer;quanto costa?|combien ça coûte ?;il carrello|le chariot"],
+["v9","L'éducation","🎓","la scuola|l'école;l'asilo|la maternelle;il liceo|le lycée;l'università|l'université;lo studente|l'étudiant;l'insegnante|l'enseignant;il professore|le professeur;la lezione|le cours;i compiti|les devoirs;l'esame|l'examen;il voto|la note;la pagella|le bulletin;bocciato|recalé;promosso|reçu;la laurea|le diplôme universitaire;il quaderno|le cahier;la penna|le stylo;la matita|le crayon;imparare|apprendre;insegnare|enseigner"],
+["v10","Le travail","💼","il lavoro|le travail;il mestiere|le métier;l'ufficio|le bureau;il datore di lavoro|l'employeur;il dipendente|le salarié;il collega|le collègue;lo stipendio|le salaire;il contratto|le contrat;il colloquio|l'entretien;assumere|embaucher;licenziare|licencier;disoccupato|au chômage;lo sciopero|la grève;la riunione|la réunion;le ferie|les congés;andare in pensione|prendre sa retraite;l'azienda|l'entreprise;il capo|le chef;guadagnare|gagner (argent);il curriculum|le CV"],
+["v11","La santé","🏥","la salute|la santé;il medico|le médecin;l'ospedale|l'hôpital;il pronto soccorso|les urgences;la malattia|la maladie;il raffreddore|le rhume;la febbre|la fièvre;la tosse|la toux;il mal di testa|le mal de tête;la ricetta|l'ordonnance;la medicina|le médicament;la ferita|la blessure;guarire|guérir;ammalarsi|tomber malade;stare bene|aller bien;stare male|aller mal;l'infermiere|l'infirmier;la visita|la consultation;la pressione|la tension;il dentista|le dentiste"],
+["v12","Voyages et sorties","✈️","il viaggio|le voyage;le vacanze|les vacances;il biglietto|le billet;la valigia|la valise;il passaporto|le passeport;l'aeroporto|l'aéroport;la stazione|la gare;il binario|le quai / la voie;il treno|le train;l'aereo|l'avion;la nave|le bateau;l'albergo|l'hôtel;prenotare|réserver;la camera singola|la chambre simple;partire|partir;arrivare|arriver;il ritardo|le retard;la gita|l'excursion;il paesaggio|le paysage;la spiaggia|la plage"],
+["v13","Arts et loisirs","🎭","il tempo libero|le temps libre;il museo|le musée;la mostra|l'exposition;il quadro|le tableau;il pittore|le peintre;la scultura|la sculpture;il teatro|le théâtre;lo spettacolo|le spectacle;il cinema|le cinéma;il film|le film;il regista|le réalisateur;l'attore|l'acteur;la canzone|la chanson;il cantante|le chanteur;suonare|jouer (instrument);la chitarra|la guitare;leggere|lire;il romanzo|le roman;lo scrittore|l'écrivain;divertirsi|s'amuser"],
+["v14","Le sport","⚽","lo sport|le sport;la partita|le match;la squadra|l'équipe;il calcio|le football;il pallone|le ballon;il giocatore|le joueur;l'allenatore|l'entraîneur;allenarsi|s'entraîner;vincere|gagner;perdere|perdre;il pareggio|le match nul;il tifoso|le supporter;lo stadio|le stade;il nuoto|la natation;la palestra|la salle de sport;correre|courir;la bicicletta|le vélo;lo sci|le ski;il campionato|le championnat;la gara|la course / compétition"],
+["v15","Le temps qu'il fait, le temps qui passe","🌦️","il tempo|le temps;il sole|le soleil;la pioggia|la pluie;piove|il pleut;la neve|la neige;nevica|il neige;il vento|le vent;la nebbia|le brouillard;la nuvola|le nuage;fa caldo|il fait chaud;fa freddo|il fait froid;il temporale|l'orage;la primavera|le printemps;l'estate|l'été;l'autunno|l'automne;l'inverno|l'hiver;oggi|aujourd'hui;ieri|hier;domani|demain;la settimana|la semaine;il mese|le mois;l'anno|l'année"],
+["v16","Nature et environnement","🌳","la natura|la nature;l'ambiente|l'environnement;l'albero|l'arbre;il fiore|la fleur;il bosco|le bois;la foresta|la forêt;il fiume|le fleuve;il lago|le lac;il mare|la mer;la montagna|la montagne;la collina|la colline;il cielo|le ciel;la terra|la terre;l'inquinamento|la pollution;i rifiuti|les déchets;riciclare|recycler;il riscaldamento globale|le réchauffement climatique;l'energia|l'énergie;proteggere|protéger;l'animale|l'animal"],
+["v17","Les médias","📰","il giornale|le journal;la rivista|la revue;il giornalista|le journaliste;l'articolo|l'article;la notizia|la nouvelle;il telegiornale|le journal télévisé;la televisione|la télévision;il canale|la chaîne;la trasmissione|l'émission;la pubblicità|la publicité;la radio|la radio;l'intervista|l'interview;il titolo|le titre;la cronaca|les faits divers;in diretta|en direct;l'edicola|le kiosque;il lettore|le lecteur;lo spettatore|le spectateur;pubblicare|publier;informarsi|s'informer"],
+["v18","Les techniques de communication","📱","il telefono|le téléphone;il cellulare|le portable;chiamare|appeler;il messaggio|le message;la mail|l'e-mail;il computer|l'ordinateur;la tastiera|le clavier;lo schermo|l'écran;il mouse|la souris;la rete|le réseau;scaricare|télécharger;caricare|charger / mettre en ligne;il sito|le site;la password|le mot de passe;il programma|le logiciel;salvare|enregistrer;cliccare|cliquer;la stampante|l'imprimante;i social|les réseaux sociaux;Pronto?|Allô ?"],
+["v19","La vie en société","🤝","la società|la société;il cittadino|le citoyen;la legge|la loi;i diritti|les droits;i doveri|les devoirs;la giustizia|la justice;il tribunale|le tribunal;il giudice|le juge;l'avvocato|l'avocat;il furto|le vol;il ladro|le voleur;la polizia|la police;la povertà|la pauvreté;la ricchezza|la richesse;l'immigrazione|l'immigration;il volontariato|le bénévolat;l'uguaglianza|l'égalité;il razzismo|le racisme;la solidarietà|la solidarité;il vicino di casa|le voisin"],
+["v20","La politique","🏛️","la politica|la politique;lo Stato|l'État;il governo|le gouvernement;il presidente|le président;il ministro|le ministre;il parlamento|le parlement;il deputato|le député;il senato|le sénat;il partito|le parti;le elezioni|les élections;votare|voter;il voto|le vote;la destra|la droite;la sinistra|la gauche;la democrazia|la démocratie;la repubblica|la république;la costituzione|la constitution;la regione|la région;il comune|la commune;il sindaco|le maire"],
+["v21","Pensée, opinion, croyance","🤔","pensare|penser;credere|croire;l'opinione|l'opinion;secondo me|selon moi;sono d'accordo|je suis d'accord;non sono d'accordo|je ne suis pas d'accord;avere ragione|avoir raison;avere torto|avoir tort;il dubbio|le doute;dubitare|douter;la certezza|la certitude;convincere|convaincre;discutere|discuter;l'idea|l'idée;la religione|la religion;la fede|la foi;credente|croyant;la scelta|le choix;decidere|décider;il punto di vista|le point de vue"]
+].map(([id,t,ic,w])=>({id,t,ic,w:w.split(";").map(p=>p.split("|"))}));
+
+// Moteur de conjugaison italienne
+const PERS = ["io","tu","lui/lei","noi","voi","loro"];
+const TENSES = {
+ pres:"Présent", impf:"Imparfait", pp:"Passé composé", rem:"Passé simple", fut:"Futur",
+ cond:"Conditionnel", cpres:"Subjonctif présent", cimp:"Subjonctif imparfait", impv:"Impératif", ger:"Gérondif"
+};
+const TENSE_IT = {pres:"presente",impf:"imperfetto",pp:"passato prossimo",rem:"passato remoto",fut:"futuro semplice",cond:"condizionale presente",cpres:"congiuntivo presente",cimp:"congiuntivo imperfetto",impv:"imperativo",ger:"gerundio"};
+
+// Verbes : [infinitif, sens, aux (a/e), options]
+const VERBS_RAW = [
+ // réguliers
+ ["parlare","parler","a"],["mangiare","manger","a"],["cercare","chercher","a"],["pagare","payer","a"],
+ ["studiare","étudier","a"],["lavorare","travailler","a"],["abitare","habiter","a"],["arrivare","arriver","e"],
+ ["tornare","rentrer","e"],["comprare","acheter","a"],["cominciare","commencer","a"],["ascoltare","écouter","a"],
+ ["giocare","jouer","a"],["aspettare","attendre","a"],["credere","croire","a"],["vendere","vendre","a"],
+ ["ricevere","recevoir","a"],["ripetere","répéter","a"],["temere","craindre","a"],["dormire","dormir","a"],
+ ["partire","partir","e"],["sentire","entendre, sentir","a"],["aprire","ouvrir","a",{pp:"aperto"}],
+ ["offrire","offrir","a",{pp:"offerto"}],["capire","comprendre","a",{isc:1}],["finire","finir","a",{isc:1}],
+ ["preferire","préférer","a",{isc:1}],["pulire","nettoyer","a",{isc:1}],["spedire","envoyer","a",{isc:1}],
+ // irréguliers
+ ["essere","être","e",{irr:1,pres:"sono,sei,è,siamo,siete,sono",impf:"ero,eri,era,eravamo,eravate,erano",rem:"fui,fosti,fu,fummo,foste,furono",fut:"sar",cpres:"sia,siano",cimp:"fo",impv:"sii,sia,siamo,siate,siano",pp:"stato"}],
+ ["avere","avoir","a",{irr:1,pres:"ho,hai,ha,abbiamo,avete,hanno",rem:"ebbi,ebbe,ebbero",fut:"avr",cpres:"abbia,abbiano",impv:"abbi,abbia,abbiamo,abbiate,abbiano",pp:"avuto"}],
+ ["andare","aller","e",{irr:1,pres:"vado,vai,va,andiamo,andate,vanno",fut:"andr",cpres:"vada,vadano",tu:"va'"}],
+ ["bere","boire","a",{irr:1,stem:"bev",conj:"ere",rem:"bevvi,bevve,bevvero",fut:"berr",pp:"bevuto"}],
+ ["cadere","tomber","e",{irr:1,rem:"caddi,cadde,caddero",fut:"cadr"}],
+ ["chiedere","demander","a",{irr:1,rem:"chiesi,chiese,chiesero",pp:"chiesto"}],
+ ["chiudere","fermer","a",{irr:1,rem:"chiusi,chiuse,chiusero",pp:"chiuso"}],
+ ["conoscere","connaître","a",{irr:1,rem:"conobbi,conobbe,conobbero",pp:"conosciuto"}],
+ ["correre","courir","a",{irr:1,rem:"corsi,corse,corsero",pp:"corso"}],
+ ["dare","donner","a",{irr:1,pres:"do,dai,dà,diamo,date,danno",rem:"diedi,desti,diede,demmo,deste,diedero",fut:"dar",cpres:"dia,diano",cimp:"de",tu:"da'"}],
+ ["dire","dire","a",{irr:1,stem:"dic",conj:"ere",pres:"dico,dici,dice,diciamo,dite,dicono",rem:"dissi,disse,dissero",fut:"dir",tu:"di'",voi:"dite",pp:"detto"}],
+ ["dovere","devoir","a",{irr:1,pres:"devo,devi,deve,dobbiamo,dovete,devono",rem:"dovetti,dovette,dovettero",fut:"dovr",cpres:"debba,debbano",noimp:1}],
+ ["fare","faire","a",{irr:1,stem:"fac",conj:"ere",pres:"faccio,fai,fa,facciamo,fate,fanno",rem:"feci,fece,fecero",fut:"far",cpres:"faccia,facciano",tu:"fa'",voi:"fate",pp:"fatto"}],
+ ["leggere","lire","a",{irr:1,rem:"lessi,lesse,lessero",pp:"letto"}],
+ ["mettere","mettre","a",{irr:1,rem:"misi,mise,misero",pp:"messo"}],
+ ["morire","mourir","e",{irr:1,pres:"muoio,muori,muore,moriamo,morite,muoiono",cpres:"muoia,muoiano",pp:"morto"}],
+ ["nascere","naître","e",{irr:1,rem:"nacqui,nacque,nacquero",pp:"nato"}],
+ ["piacere","plaire","e",{irr:1,pres:"piaccio,piaci,piace,piacciamo,piacete,piacciono",rem:"piacqui,piacque,piacquero",cpres:"piaccia,piacciano",pp:"piaciuto"}],
+ ["porre","poser","a",{irr:1,stem:"pon",conj:"ere",pres:"pongo,poni,pone,poniamo,ponete,pongono",rem:"posi,pose,posero",fut:"porr",cpres:"ponga,pongano",pp:"posto"}],
+ ["potere","pouvoir","a",{irr:1,pres:"posso,puoi,può,possiamo,potete,possono",fut:"potr",cpres:"possa,possano",noimp:1}],
+ ["prendere","prendre","a",{irr:1,rem:"presi,prese,presero",pp:"preso"}],
+ ["rimanere","rester","e",{irr:1,pres:"rimango,rimani,rimane,rimaniamo,rimanete,rimangono",rem:"rimasi,rimase,rimasero",fut:"rimarr",cpres:"rimanga,rimangano",pp:"rimasto"}],
+ ["rispondere","répondre","a",{irr:1,rem:"risposi,rispose,risposero",pp:"risposto"}],
+ ["salire","monter","e",{irr:1,pres:"salgo,sali,sale,saliamo,salite,salgono",cpres:"salga,salgano"}],
+ ["sapere","savoir","a",{irr:1,pres:"so,sai,sa,sappiamo,sapete,sanno",rem:"seppi,seppe,seppero",fut:"sapr",cpres:"sappia,sappiano",impv:"sappi,sappia,sappiamo,sappiate,sappiano"}],
+ ["scegliere","choisir","a",{irr:1,pres:"scelgo,scegli,sceglie,scegliamo,scegliete,scelgono",rem:"scelsi,scelse,scelsero",cpres:"scelga,scelgano",pp:"scelto"}],
+ ["scendere","descendre","e",{irr:1,rem:"scesi,scese,scesero",pp:"sceso"}],
+ ["scrivere","écrire","a",{irr:1,rem:"scrissi,scrisse,scrissero",pp:"scritto"}],
+ ["sedere","être assis","e",{irr:1,pres:"siedo,siedi,siede,sediamo,sedete,siedono",cpres:"sieda,siedano"}],
+ ["stare","rester, aller","e",{irr:1,pres:"sto,stai,sta,stiamo,state,stanno",rem:"stetti,stesti,stette,stemmo,steste,stettero",fut:"star",cpres:"stia,stiano",cimp:"ste",tu:"sta'"}],
+ ["tenere","tenir","a",{irr:1,pres:"tengo,tieni,tiene,teniamo,tenete,tengono",rem:"tenni,tenne,tennero",fut:"terr",cpres:"tenga,tengano"}],
+ ["tradurre","traduire","a",{irr:1,stem:"traduc",conj:"ere",rem:"tradussi,tradusse,tradussero",fut:"tradurr",pp:"tradotto"}],
+ ["uscire","sortir","e",{irr:1,pres:"esco,esci,esce,usciamo,uscite,escono",cpres:"esca,escano"}],
+ ["vedere","voir","a",{irr:1,rem:"vidi,vide,videro",fut:"vedr",pp:"visto"}],
+ ["venire","venir","e",{irr:1,pres:"vengo,vieni,viene,veniamo,venite,vengono",rem:"venni,venne,vennero",fut:"verr",cpres:"venga,vengano",pp:"venuto"}],
+ ["vincere","gagner","a",{irr:1,rem:"vinsi,vinse,vinsero",pp:"vinto"}],
+ ["vivere","vivre","a",{irr:1,rem:"vissi,visse,vissero",fut:"vivr",pp:"vissuto"}],
+ ["volere","vouloir","a",{irr:1,pres:"voglio,vuoi,vuole,vogliamo,volete,vogliono",rem:"volli,volle,vollero",fut:"vorr",cpres:"voglia,vogliano",noimp:1}]
+];
+
+const END = {
+ are:{pres:["o","i","a","iamo","ate","ano"],rem:["ai","asti","ò","ammo","aste","arono"],cpres:["i","i","i","iamo","iate","ino"],ger:"ando",pp:"ato",impf:"a"},
+ ere:{pres:["o","i","e","iamo","ete","ono"],rem:["ei","esti","é","emmo","este","erono"],cpres:["a","a","a","iamo","iate","ano"],ger:"endo",pp:"uto",impf:"e"},
+ ire:{pres:["o","i","e","iamo","ite","ono"],rem:["ii","isti","ì","immo","iste","irono"],cpres:["a","a","a","iamo","iate","ano"],ger:"endo",pp:"ito",impf:"i"}
+};
+const FUT=["ò","ai","à","emo","ete","anno"], COND=["ei","esti","ebbe","emmo","este","ebbero"];
+const IMPF=["vo","vi","va","vamo","vate","vano"], CIMP=["ssi","ssi","sse","ssimo","ste","ssero"];
+
+function join(stem,end,conj){
+ if(conj==="are"){
+  if(/[cg]$/.test(stem)&&/^[ei]/.test(end)) return stem+"h"+end;
+  if(/i$/.test(stem)&&/^i/.test(end)) return stem+end.slice(1);
+  if(/[cg]i$/.test(stem)&&/^e/.test(end)) return stem.slice(0,-1)+end;
+ }
+ return stem+end;
+}
+
+function buildVerb([inf,fr,aux,o={}]){
+ const conj=o.conj||inf.slice(-3), stem=o.stem||inf.slice(0,-3);
+ const E=END[conj], T={};
+ // présent
+ if(o.pres) T.pres=o.pres.split(",");
+ else T.pres=E.pres.map((e,i)=>{
+  if(o.isc&&[0,1,2,5].includes(i)) return stem+"isc"+e;
+  return join(stem,e,conj);
+ });
+ // imparfait
+ const istem=stem+E.impf;
+ T.impf=o.impf?o.impf.split(","):IMPF.map(e=>istem+e);
+ // passé simple
+ const reg=E.rem.map(e=>join(stem,e,conj));
+ if(o.rem){const r=o.rem.split(",");T.rem=r.length===6?r:[r[0],reg[1],r[1],reg[3],reg[4],r[2]];}
+ else T.rem=reg;
+ // futur / conditionnel
+ let fstem=o.fut||(conj==="are"?join(stem,"er",conj):inf.slice(0,-1));
+ T.fut=FUT.map(e=>fstem+e); T.cond=COND.map(e=>fstem+e);
+ // subjonctif présent
+ if(o.cpres){const [s,l]=o.cpres.split(",");const noi=T.pres[3];T.cpres=[s,s,s,noi,noi.slice(0,-2)+"te",l];}
+ else T.cpres=E.cpres.map((e,i)=>{
+  if(o.isc&&[0,1,2,5].includes(i)) return stem+"isc"+e;
+  return join(stem,e,conj);
+ });
+ // subjonctif imparfait
+ const cst=o.cimp||istem; T.cimp=CIMP.map(e=>cst+e);
+ // impératif (tu, Lei, noi, voi, Loro) -> index 1..5
+ if(o.noimp) T.impv=null;
+ else if(o.impv){const v=o.impv.split(",");T.impv=["—",...v];}
+ else{
+  const tu=o.tu||(conj==="are"&&!o.pres?join(stem,"a",conj):T.pres[1]);
+  T.impv=["—",tu,T.cpres[2],T.pres[3],o.voi||T.pres[4],T.cpres[5]];
+ }
+ // participe / gérondif / passé composé
+ const pp=o.pp||join(stem,E.pp,conj);
+ T.ger=join(stem,E.ger,conj);
+ const AV=["ho","hai","ha","abbiamo","avete","hanno"], ES=["sono","sei","è","siamo","siete","sono"];
+ T.pp=(aux==="e"?ES:AV).map((a,i)=>a+" "+(aux==="e"&&i>2?pp.slice(0,-1)+"i":pp));
+ return {inf,fr,aux,irr:!!o.irr,part:pp,T};
+}
+const VERBS=VERBS_RAW.map(buildVerb);
+const VMAP=Object.fromEntries(VERBS.map(v=>[v.inf,v]));
+
+// Unités d'entraînement à la conjugaison
+const CONJ_UNITS=[
+ {id:"c1",t:"Avere et essere",ic:"⭐",tenses:["pres","impf","fut","pp"],verbs:["essere","avere"]},
+ {id:"c2",t:"Présent : verbes réguliers",ic:"🌱",tenses:["pres"],verbs:"reg"},
+ {id:"c3",t:"Présent : verbes irréguliers",ic:"🔥",tenses:["pres"],verbs:["andare","fare","dire","venire","uscire","volere","potere","dovere","sapere","stare","dare","rimanere","tenere","scegliere","salire","bere"]},
+ {id:"c4",t:"Imparfait",ic:"🕰️",tenses:["impf"],verbs:"all"},
+ {id:"c5",t:"Passé composé",ic:"✅",tenses:["pp"],verbs:"all"},
+ {id:"c6",t:"Passé simple",ic:"📜",tenses:["rem"],verbs:"all"},
+ {id:"c7",t:"Futur",ic:"🔮",tenses:["fut"],verbs:"all"},
+ {id:"c8",t:"Conditionnel",ic:"🤞",tenses:["cond"],verbs:"all"},
+ {id:"c9",t:"Subjonctif présent",ic:"💭",tenses:["cpres"],verbs:"all"},
+ {id:"c10",t:"Subjonctif imparfait",ic:"🌀",tenses:["cimp"],verbs:"all"},
+ {id:"c11",t:"Impératif",ic:"📢",tenses:["impv"],verbs:"all"},
+ {id:"c12",t:"Grand mélange",ic:"🏆",tenses:["pres","impf","pp","rem","fut","cond","cpres","cimp"],verbs:"irr"}
+];
+
+
+</script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const rnd=a=>a[Math.random()*a.length|0];
+
+/* ---------- icônes ---------- */
+const I={
+ spk:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 9v6h4l5 4V5L7 9H3zm13.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4zM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6z"/></svg>',
+ x:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+ back:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>',
+ heart:'<svg viewBox="0 0 24 24" fill="#d7263d"><path d="M12 21s-8-5.3-8-11a4.6 4.6 0 0 1 8-3.1A4.6 4.6 0 0 1 20 10c0 5.7-8 11-8 11z"/></svg>',
+ fire:a=>`<svg viewBox="0 0 24 24"><path fill="${a?"#ff8a00":"#b9c4bd"}" d="M12 2s5 4.5 5 10a5 5 0 0 1-10 0c0-2.2 1-3.8 2-5 .2 1.8 1.2 3 2.5 3C11 7 12 2 12 2z"/><path fill="${a?"#ffd23f":"#dbe5de"}" d="M12 13s2 1.6 2 3.6a2 2 0 0 1-4 0c0-1.4 1-2.4 2-3.6z"/></svg>`,
+ bolt:'<svg viewBox="0 0 24 24"><path fill="#f5b700" d="M13 2L4 14h6l-1 8 9-12h-6l1-8z"/></svg>',
+ star:on=>`<svg viewBox="0 0 24 24"><path fill="${on?"#f5b700":"var(--line)"}" d="M12 2.5l2.9 6 6.6.8-4.9 4.6 1.3 6.5L12 17.2l-5.9 3.2 1.3-6.5L2.5 9.3l6.6-.8z"/></svg>`,
+ path:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><circle cx="6" cy="5" r="2.5"/><circle cx="18" cy="12" r="2.5"/><circle cx="6" cy="19" r="2.5"/><path d="M8.5 5.5l7 5M15.5 13.5l-7 5"/></svg>',
+ book:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2V5z"/><path d="M4 19a2 2 0 0 1 2-2h13"/></svg>',
+ loop:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 0 1 14-5.3L20 9M20 4v5h-5M20 12a8 8 0 0 1-14 5.3L4 15M4 20v-5h5"/></svg>',
+ user:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4.5 4.5-6 8-6s7 1.5 8 6" stroke-linecap="round"/></svg>'
+};
+
+/* ---------- état ---------- */
+const KEY="parla-italien-v1";
+let S={};
+try{S=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){S={}}
+S=Object.assign({xp:0,streak:0,best:0,last:null,day:{d:null,xp:0},goal:50,u:{},mist:[],done:0,perfect:0,sprint:0,sound:true,track:"gram",tab:"path"},S);
+const save=()=>{S.ts=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){};if(typeof gPush==="function")gPush()};
+const dstr=d=>d.toLocaleDateString("sv");
+const today=()=>dstr(new Date());
+const yesterday=()=>{const d=new Date();d.setDate(d.getDate()-1);return dstr(d)};
+function dayXp(){if(S.day.d!==today())S.day={d:today(),xp:0};return S.day.xp}
+function addXp(n){dayXp();S.xp+=n;S.day.xp+=n;
+ if(S.last!==today()){S.streak=S.last===yesterday()?S.streak+1:1;S.last=today();S.best=Math.max(S.best,S.streak)}
+ save();topbar()}
+function streakNow(){return (S.last===today()||S.last===yesterday())?S.streak:0}
+
+/* ---------- son et voix ---------- */
+let AC=null;
+function tone(seq){if(!S.sound)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();let t=AC.currentTime;
+ for(const[f,d]of seq){const o=AC.createOscillator(),g=AC.createGain();o.type="triangle";o.frequency.value=f;
+  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.18,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+d);
+  o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+d+.03);t+=d*.75}}catch(e){}}
+const sOk=()=>tone([[660,.11],[990,.2]]),sNo=()=>tone([[196,.18],[160,.25]]),sWin=()=>tone([[523,.12],[659,.12],[784,.12],[1047,.35]]);
+let itVoice=null;const hasTTS="speechSynthesis"in window;
+function pickVoice(){try{const v=speechSynthesis.getVoices();itVoice=v.find(x=>/^it[-_]IT/i.test(x.lang))||v.find(x=>/^it/i.test(x.lang))||null}catch(e){}}
+if(hasTTS){pickVoice();try{speechSynthesis.onvoiceschanged=pickVoice}catch(e){}}
+function say(t){if(!hasTTS||!t)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(String(t).replace(/[«»*]/g,"").replace(/___/g,"…"));u.lang="it-IT";if(itVoice)u.voice=itVoice;u.rate=.88;speechSynthesis.speak(u)}catch(e){}}
+document.addEventListener("click",e=>{const b=e.target.closest("[data-say]");if(b){e.stopPropagation();say(b.dataset.say)}});
+const spk=t=>`<button class="say" data-say="${esc(t)}" aria-label="Écouter">${I.spk}</button>`;
+
+/* ---------- contenu ---------- */
+const GRAM=[...G1,...G2,...G3].map((u,i)=>({...u,kind:"g",n:i+1}));
+const TRACKS={
+ gram:{name:"Grammaire",units:GRAM},
+ voc:{name:"Vocabulaire",units:VOC.map((u,i)=>({...u,kind:"v",s:"Vocabulaire",n:i+1}))},
+ conj:{name:"Conjugaison",units:CONJ_UNITS.map((u,i)=>({...u,kind:"c",s:"Conjugaison",n:i+1}))}
+};
+const ALL={};for(const k in TRACKS)for(const u of TRACKS[k].units)ALL[u.id]=u;
+const SEC_INFO={"Orthographe":["s1","Les sons, l'alphabet et les accents"],"Groupe nominal":["s2","Articles, noms, pronoms, adjectifs"],"Groupe verbal":["s3","Tous les temps et modes"],"La phrase":["s4","Prépositions, phrases, subordonnées"],"Traduction":["s5","Les pièges du français à l'italien"]};
+const stars=id=>(S.u[id]&&S.u[id].st)||0;
+const starRow=(n,c=3)=>`<div class="stars">${[0,1,2].slice(0,c).map(i=>I.star(i<n)).join("")}</div>`;
+
+/* ---------- mini-markdown des cours ---------- */
+function inl(t){return esc(t).replace(/\*\*(.+?)\*\*/g,"<b>$1</b>").replace(/\*(.+?)\*/g,"<i>$1</i>")}
+function md(src){
+ const L=src.trim().split("\n");let h="",tb=null,ul=null;
+ const flush=()=>{if(tb){h+='<div class="scroll"><table><thead><tr>'+tb[0].map(c=>`<th>${inl(c)}</th>`).join("")+"</tr></thead><tbody>"+tb.slice(1).map(r=>"<tr>"+r.map(c=>`<td>${inl(c)}</td>`).join("")+"</tr>").join("")+"</tbody></table></div>";tb=null}
+  if(ul){h+="<ul>"+ul.join("")+"</ul>";ul=null}};
+ for(let l of L){l=l.trim();if(!l){flush();continue}
+  if(l.startsWith("|")){if(ul)flush();(tb=tb||[]).push(l.slice(1).split("|").map(c=>c.trim()));continue}
+  if(l.startsWith("- ")){if(tb)flush();(ul=ul||[]).push("<li>"+inl(l.slice(2))+"</li>");continue}
+  flush();
+  if(l.startsWith("# "))h+=`<h3>${inl(l.slice(2))}</h3>`;
+  else if(l.startsWith("» ")){const[it,fr]=l.slice(2).split(" — ");h+=`<div class="ex">${spk(it.replace(/\*/g,""))}<div><span class="it">${inl(it)}</span>${fr?`<span class="fr">${inl(fr)}</span>`:""}</div></div>`}
+  else if(l.startsWith("! "))h+=`<div class="tip">${inl(l.slice(2))}</div>`;
+  else h+=`<p>${inl(l)}</p>`}
+ flush();return h}
+
+/* ---------- vérification des réponses ---------- */
+const norm=s=>String(s).toLowerCase().replace(/[’`´]/g,"'").replace(/[.!?¿¡,;:«»"]/g,"").replace(/\s*'\s*/g,"'").replace(/\s+/g," ").trim();
+const deacc=s=>s.normalize("NFD").replace(/[̀-ͯ]/g,"");
+function check(input,answers){const n=norm(input);if(!n)return 0;
+ for(const a of answers)if(norm(a)===n)return 2;
+ for(const a of answers)if(deacc(norm(a))===deacc(n))return 1;return 0}
+
+/* ---------- générateurs de questions ---------- */
+const stripArt=w=>w.replace(/^(il|lo|la|i|gli|le)\s+/i,"").replace(/^l'/i,"");
+function vocabQs(u){
+ const W=u.w,ws=shuffle(W.slice()),q=[];
+ const dis=(w,k)=>shuffle(W.filter(x=>x!==w)).slice(0,3).map(x=>x[k]);
+ ws.slice(0,4).forEach(w=>q.push({c:`Que signifie « ${w[0]} » ?`,o:[w[1],...dis(w,1)],a:0,sp:w[0],kind:"Vocabulaire"}));
+ ws.slice(4,7).forEach(w=>q.push({c:`Comment dit-on « ${w[1]} » ?`,o:[w[0],...dis(w,0)],a:0,kind:"Vocabulaire"}));
+ ws.slice(7,10).forEach(w=>q.push({f:`Traduis : « ${w[1]} »`,a:[w[0],stripArt(w[0])],kind:"Écris en italien",tr:1,sp:w[0]}));
+ ws.slice(10,12).forEach(w=>q.push({l:w[0],o:[w[1],...dis(w,1)],a:0}));
+ shuffle(q);q.splice(5,0,{m:shuffle(W.slice()).slice(0,5)});return q}
+function verbPool(u){
+ if(Array.isArray(u.verbs))return u.verbs.map(v=>VMAP[v]);
+ if(u.verbs==="reg")return VERBS.filter(v=>!v.irr);
+ if(u.verbs==="irr")return VERBS.filter(v=>v.irr);
+ return VERBS}
+const IMPV_P=["","tu","Lei","noi","voi","Loro"];
+function conjQ(pool,tenses,typed){
+ let v,t;do{v=rnd(pool);t=rnd(tenses)}while(t==="impv"&&!v.T.impv);
+ const p=t==="impv"?1+(Math.random()*5|0):Math.random()*6|0;
+ const ans=v.T[t][p],who=t==="impv"?IMPV_P[p]:PERS[p];
+ const acc=[ans];if(t==="pp"&&v.aux==="e")acc.push(ans.replace(/o$/,"a").replace(/i$/,"e"));
+ if(t==="impv")acc.push(ans.replace(/'$/,""),ans.replace("va'","vai").replace("da'","dai").replace("fa'","fai").replace("sta'","stai"));
+ const head=`${v.inf} · ${TENSES[t]}`,info=`${v.inf} (${v.fr}) — ${TENSE_IT[t]}`;
+ if(typed||Math.random()<.6)return{f:`${who} ___`,a:acc,kind:head,sp:`${who.replace("lui/lei","lui")} ${ans}`,e:info,cj:1};
+ const set=new Set([ans]);let guard=0;
+ while(set.size<4&&guard++<60){const t2=Math.random()<.5?t:rnd(["pres","impf","fut","cond","cpres","cimp","rem"]);const arr=v.T[t2];if(!arr)continue;const x=arr[t==="impv"?1+(Math.random()*5|0):Math.random()*6|0];if(x&&x!=="—")set.add(x)}
+ return{c:`${who} ___`,o:[...set],a:0,kind:head,sp:`${who.replace("lui/lei","lui")} ${ans}`,e:info,cj:1}}
+function unitQs(u){
+ if(u.kind==="g")return shuffle(u.q.map((x,i)=>({...x,src:u.id,qi:i,kind:x.kind||(x.c?"Choisis la bonne réponse":x.f?"Complète":"Remets dans l'ordre")}))).slice(0,12);
+ if(u.kind==="v")return vocabQs(u);
+ const pool=verbPool(u);return Array.from({length:10},()=>conjQ(pool,u.tenses))}
+
+/* ---------- barre du haut & onglets ---------- */
+function topbar(){
+ const st=streakNow(),dx=dayXp(),pc=Math.min(1,dx/S.goal),C=2*Math.PI*13;
+ $("#stStreak").innerHTML=I.fire(S.last===today())+st;
+ $("#stXp").innerHTML=I.bolt+S.xp;
+ $("#stGoal").innerHTML=`<svg class="ring" viewBox="0 0 34 34"><circle cx="17" cy="17" r="13" fill="none" stroke="var(--line)" stroke-width="5"/><circle cx="17" cy="17" r="13" fill="none" stroke="${pc>=1?"#0f8a4b":"#f5b700"}" stroke-width="5" stroke-linecap="round" stroke-dasharray="${C*pc} ${C}" transform="rotate(-90 17 17)"/></svg>`;
+ $("#stGoal").title=`Objectif du jour : ${dx}/${S.goal} XP`}
+const TABS=[["path","Parcours",I.path],["verbs","Verbes",I.book],["rev","Révisions",I.loop],["me","Profil",I.user]];
+function tabs(){$("#tabs").innerHTML=TABS.map(([k,n,ic])=>`<button data-tab="${k}" class="${S.tab===k?"on":""}">${ic}${n}</button>`).join("")}
+$("#tabs").addEventListener("click",e=>{const b=e.target.closest("[data-tab]");if(!b)return;S.tab=b.dataset.tab;save();render();scrollTo(0,0)});
+function render(){tabs();topbar();({path:viewPath,verbs:viewVerbs,rev:viewRev,me:viewMe})[S.tab]()}
+
+/* ---------- parcours ---------- */
+const ZZ=[0,52,78,52,0,-52,-78,-52];
+function viewPath(){
+ const T=TRACKS[S.track],U=T.units,done=U.filter(u=>stars(u.id)>0).length,st=U.reduce((a,u)=>a+stars(u.id),0);
+ const next=U.find(u=>!stars(u.id));
+ let h=`<div class="seg">${Object.entries(TRACKS).map(([k,t])=>`<button data-track="${k}" class="${S.track===k?"on":""}">${t.name}<small>${t.units.filter(u=>stars(u.id)).length}/${t.units.length}</small></button>`).join("")}</div>
+ <div class="prog"><div class="bar"><i style="width:${done/U.length*100}%"></i></div>${done}/${U.length} · ${st}/${U.length*3} étoiles</div>`;
+ let cur=null,k=0;
+ for(const u of U){
+  if(S.track==="gram"&&u.s!==cur){cur=u.s;const[c,d]=SEC_INFO[cur];h+=(k?"</div>":"")+`<div class="sec ${c}"><h2>${esc(cur)}</h2><p>${d}</p></div><div class="path">`;}
+  else if(k===0){const d={voc:["s2","21 thèmes, du quotidien à la politique"],conj:["s3","Avere, essere, réguliers et 37 irréguliers"]}[S.track];h+=`<div class="sec ${d[0]}"><h2>${T.name}</h2><p>${d[1]}</p></div><div class="path">`}
+  const s=stars(u.id),cls=s?"done":u===next?"next":"";
+  h+=`<button class="node ${cls}" data-unit="${u.id}" style="transform:translateX(${ZZ[k%8]}px)"><span class="dot">${u.n}</span><span class="nm">${esc(u.t)}</span>${starRow(s)}</button>`;k++}
+ h+="</div>";$("#view").innerHTML=h;
+ const nx=document.querySelector(".node.next");if(nx&&!viewPath.scrolled){viewPath.scrolled=1;setTimeout(()=>nx.scrollIntoView({block:"center"}),50)}}
+$("#view").addEventListener("click",e=>{
+ const t=e.target.closest("[data-track]");if(t){S.track=t.dataset.track;save();viewPath.scrolled=0;render();return}
+ const n=e.target.closest("[data-unit]");if(n)sheet(ALL[n.dataset.unit])});
+
+function sheet(u){
+ const s=stars(u.id),best=S.u[u.id]&&S.u[u.id].acc;
+ const what=u.kind==="g"?`${u.q.length} exercices · cours complet`:u.kind==="v"?`${u.w.length} mots · 12 exercices`:`${u.tenses.map(t=>TENSES[t]).join(", ")} · 10 exercices`;
+ $("#layer").innerHTML=`<div class="veil" id="veil"><div class="sheet" role="dialog" aria-label="${esc(u.t)}">
+ <p class="k">${esc(u.s)} · leçon ${u.n}</p><h3>${esc(u.t)}</h3><p class="k">${what}${best!=null?` · meilleur score ${best}%`:""}</p>${starRow(s)}
+ <button class="btn alt" id="bCourse">Lire le cours</button>
+ <button class="btn" id="bGo">${s?"Rejouer":"Commencer"} · +XP</button></div></div>`;
+ $("#veil").onclick=e=>{if(e.target.id==="veil")closeLayer()};
+ $("#bCourse").onclick=()=>course(u);$("#bGo").onclick=()=>startQuiz(unitQs(u),{unit:u})}
+const closeLayer=()=>{$("#layer").innerHTML="";if(hasTTS)try{speechSynthesis.cancel()}catch(e){}};
+
+/* ---------- cours ---------- */
+function conjCourse(u){
+ const models=u.verbs==="reg"||u.verbs==="all"||u.verbs==="irr"?["parlare","credere","dormire","finire"]:u.verbs;
+ let h=`<p>Les terminaisons se lisent mieux en tableau. Touche une forme pour l'entendre, puis lance l'exercice. Tous les autres verbes sont dans l'onglet <b>Verbes</b>.</p>`;
+ for(const t of u.tenses){h+=`<h3>${TENSES[t]} <small style="color:var(--mut)">(${TENSE_IT[t]})</small></h3><div class="ctab">`;
+  for(const vn of models.slice(0,6)){const v=VMAP[vn];h+=tenseBox(v,t,v.inf)}h+="</div>"}
+ if(u.verbs==="all"||u.verbs==="irr"){h+=`<h3>Irréguliers à connaître</h3><div class="ctab">`;for(const vn of["essere","avere","andare","fare","venire","dire"])for(const t of u.tenses.slice(0,1))h+=tenseBox(VMAP[vn],t,vn);h+="</div>"}
+ return h}
+function tenseBox(v,t,title){const arr=v.T[t];if(!arr)return"";const P=t==="impv"?IMPV_P:PERS;
+ return`<div class="tense"><h4>${esc(title)} <small>${esc(v.fr)}</small></h4>${arr.map((f,i)=>f==="—"?"":`<div data-say="${esc((P[i]==="lui/lei"?"lui":P[i])+" "+f)}"><em>${P[i]}</em><b>${esc(f)}</b></div>`).join("")}</div>`}
+function course(u){
+ let body;
+ if(u.kind==="g")body=md(u.l);
+ else if(u.kind==="v")body=`<p>Écoute chaque mot, répète-le à voix haute, puis passe aux exercices.</p><div class="words">${u.w.map(([it,fr])=>`<div class="word">${spk(it)}<div><b>${esc(it)}</b><span>${esc(fr)}</span></div></div>`).join("")}</div>`;
+ else body=conjCourse(u);
+ $("#layer").innerHTML=`<div class="panel"><div class="phead"><div class="wrap"><button class="x" id="cx" aria-label="Fermer">${I.back}</button><b>${esc(u.s)} · leçon ${u.n}</b></div></div>
+ <div class="wrap course"><h1>${esc(u.t)}</h1>${body}<button class="btn" id="cgo">S'entraîner · +XP</button></div></div>`;
+ $("#cx").onclick=closeLayer;$("#cgo").onclick=()=>startQuiz(unitQs(u),{unit:u})}
+
+/* ---------- moteur de quiz ---------- */
+let Q=null;
+function startQuiz(qs,opt={}){
+ Q={qs:qs.map(q=>({...q})),i:0,hearts:opt.sprint?99:5,ok:0,first:0,total:qs.length,combo:0,maxc:0,opt,state:"ask",miss:[],t0:Date.now()};
+ if(opt.sprint){Q.end=Date.now()+60000;Q.timer=setInterval(()=>{const r=Math.max(0,Math.ceil((Q.end-Date.now())/1000));const el=$("#tm");if(el)el.textContent=r>=60?"1:00":"0:"+String(r).padStart(2,"0");if(r<=0)finish()},250)}
+ $("#layer").innerHTML=`<div class="panel" id="qp"><div class="phead qtop"><div class="wrap"><button class="x" id="qx" aria-label="Quitter">${I.x}</button><div class="bar"><i id="qbar" style="width:0"></i></div>
+ <span class="combo" id="combo"></span>${opt.sprint?`<span class="timer" id="tm">1:00</span>`:`<span class="hearts" id="hearts"></span>`}</div></div>
+ <div class="wrap"><div class="qbody" id="qb"></div></div>
+ <div class="foot" id="ft"><div class="wrap"><div class="fb" id="fb"></div><button class="btn" id="qgo" disabled>Vérifier</button></div></div></div>`;
+ $("#qx").onclick=()=>{stopTimer();closeLayer();render()};
+ $("#qgo").onclick=act;ask()}
+const stopTimer=()=>{if(Q&&Q.timer){clearInterval(Q.timer);Q.timer=null}};
+function hud(){const h=$("#hearts");if(h)h.innerHTML=I.heart+Q.hearts;
+ $("#qbar").style.width=(Q.opt.sprint?Math.min(100,Q.ok*4):Q.ok/Q.total*100)+"%";
+ $("#combo").textContent=Q.combo>=3?`Combo ×${Q.combo}`:""}
+function setGo(on,label){const b=$("#qgo");b.disabled=!on;if(label)b.textContent=label}
+function ask(){
+ const q=Q.qs[Q.i];Q.state="ask";Q.sel=null;$("#ft").className="foot";$("#fb").innerHTML="";setGo(false,"Vérifier");hud();
+ let h="";
+ if(q.c!=null||q.l!=null){
+  q._o=q._o||shuffle(q.o.map((t,i)=>({t,ok:i===q.a})));
+  if(q.l!=null)h=`<p class="qkind">Écoute et choisis le sens</p>${hasTTS?`<button class="big-say" data-say="${esc(q.l)}" aria-label="Écouter">${I.spk}</button>`:`<h2 class="qtitle">${esc(q.l)}</h2>`}`;
+  else h=`<p class="qkind">${esc(q.kind||"Choisis")}</p><h2 class="qtitle">${title(q.c)} ${q.sp&&!q.cj?spk(q.sp):""}</h2>`;
+  h+=`<div class="opts">${q._o.map((o,i)=>`<button class="opt" data-o="${i}"><kbd>${i+1}</kbd>${esc(o.t)}</button>`).join("")}</div>`}
+ else if(q.f!=null){
+  h=`<p class="qkind">${esc(q.kind||"Complète")}</p><h2 class="qtitle">${title(q.f)}</h2><input class="inp" id="inp" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${q.tr?"En italien…":"Ta réponse…"}" aria-label="Ta réponse">
+  <div class="accents">${["à","è","é","ì","ò","ù","'"].map(a=>`<button data-acc="${a}">${a}</button>`).join("")}</div>`}
+ else if(q.r!=null){
+  q._t=q._t||shuffle(q.a.split(" ").map((w,i)=>({w,i})));Q.pick=[];
+  h=`<p class="qkind">Traduis en remettant les mots dans l'ordre</p><h2 class="qtitle">${esc(q.r)}</h2><div class="zone" id="zone"></div><div class="bank" id="bank">${q._t.map((t,i)=>`<button class="tile" data-t="${i}">${esc(t.w)}</button>`).join("")}</div>`}
+ else if(q.m){
+  Q.mL=shuffle(q.m.map((p,i)=>({t:p[0],i})));Q.mR=shuffle(q.m.map((p,i)=>({t:p[1],i})));Q.mDone=0;Q.mSel=null;Q.mErr=0;
+  h=`<p class="qkind">Associe les paires</p><h2 class="qtitle">Relie chaque mot à sa traduction</h2><div class="match">${Q.mL.map((l,k)=>`<button class="opt" data-ml="${l.i}">${esc(l.t)}</button><button class="opt" data-mr="${Q.mR[k].i}">${esc(Q.mR[k].t)}</button>`).join("")}</div>`}
+ $("#qb").innerHTML=h;
+ const inp=$("#inp");if(inp){inp.focus();inp.oninput=()=>setGo(inp.value.trim().length>0)}
+ if(q.l!=null&&hasTTS)setTimeout(()=>say(q.l),250)}
+const title=t=>esc(t).replace(/___/g,'<span class="blank">&nbsp;</span>');
+
+$("#layer").addEventListener("click",e=>{
+ if(!Q||!$("#qb"))return;const q=Q.qs[Q.i];
+ const o=e.target.closest("[data-o]");if(o&&Q.state==="ask"){document.querySelectorAll(".opt.sel").forEach(x=>x.classList.remove("sel"));o.classList.add("sel");Q.sel=+o.dataset.o;setGo(true);if(q.l==null&&!q.cj&&/[a-zà-ù]/i.test(q._o[Q.sel].t)&&q.c&&q.c.startsWith("Comment dit-on"))say(q._o[Q.sel].t);return}
+ const ac=e.target.closest("[data-acc]");if(ac){const i=$("#inp");if(i){const p=i.selectionStart??i.value.length;i.value=i.value.slice(0,p)+ac.dataset.acc+i.value.slice(i.selectionEnd??p);i.focus();i.setSelectionRange(p+1,p+1);setGo(true)}return}
+ const t=e.target.closest("[data-t]");if(t&&Q.state==="ask"){
+  const k=+t.dataset.t;
+  if(t.parentNode.id==="bank"){Q.pick.push(k);t.classList.add("used")}
+  else{Q.pick.splice(Q.pick.indexOf(k),1);document.querySelector(`#bank [data-t="${k}"]`).classList.remove("used")}
+  $("#zone").innerHTML=Q.pick.map(j=>`<button class="tile" data-t="${j}">${esc(q._t[j].w)}</button>`).join("");setGo(Q.pick.length>0);return}
+ const ml=e.target.closest("[data-ml],[data-mr]");if(ml&&q.m){
+  const side=ml.dataset.ml!=null?"l":"r",idx=+(ml.dataset.ml??ml.dataset.mr);
+  if(side==="l")say(ml.textContent);
+  if(!Q.mSel||Q.mSel.side===side){document.querySelectorAll(".match .sel").forEach(x=>x.classList.remove("sel"));ml.classList.add("sel");Q.mSel={side,idx,el:ml};return}
+  if(Q.mSel.idx===idx){[ml,Q.mSel.el].forEach(x=>{x.classList.remove("sel");x.classList.add("good","gone")});Q.mDone++;sOk();Q.mSel=null;
+   if(Q.mDone===q.m.length){Q.state="shown";if(Q.mErr===0){Q.first++}Q.ok++;Q.combo++;Q.maxc=Math.max(Q.maxc,Q.combo);showFb(true,"Toutes les paires sont trouvées !");}}
+  else{const a=Q.mSel.el;[ml,a].forEach(x=>{x.classList.remove("sel");x.classList.add("bad")});setTimeout(()=>[ml,a].forEach(x=>x.classList.remove("bad")),500);Q.mErr++;Q.combo=0;sNo();if(!Q.opt.sprint){Q.hearts--;hud();if(Q.hearts<=0)return finish(true)}Q.mSel=null}
+  return}
+});
+document.addEventListener("keydown",e=>{
+ if(!Q||!$("#qb"))return;
+ if(e.key==="Enter"){e.preventDefault();if(!$("#qgo").disabled)act();return}
+ const q=Q.qs[Q.i];if(Q.state==="ask"&&(q.c!=null||q.l!=null)&&/^[1-4]$/.test(e.key)&&document.activeElement.tagName!=="INPUT"){const b=document.querySelector(`[data-o="${+e.key-1}"]`);if(b)b.click()}});
+
+function act(){
+ if(Q.state!=="ask"){return next()}
+ const q=Q.qs[Q.i];let res=0,right="";
+ if(q.c!=null||q.l!=null){const o=q._o[Q.sel];res=o.ok?2:0;right=q._o.find(x=>x.ok).t;
+  document.querySelectorAll("[data-o]").forEach((b,i)=>{if(q._o[i].ok)b.classList.add("good");else if(i===Q.sel)b.classList.add("bad")})}
+ else if(q.f!=null){res=check($("#inp").value,q.a);right=q.a[0];$("#inp").readOnly=true}
+ else if(q.r!=null){const got=Q.pick.map(j=>q._t[j].w).join(" ");res=norm(got)===norm(q.a)?2:0;right=q.a}
+ Q.state="shown";
+ if(res){Q.ok++;if(!q._again)Q.first++;Q.combo++;Q.maxc=Math.max(Q.maxc,Q.combo);sOk();
+  S.mist=S.mist.filter(m=>JSON.stringify(m.q)!==JSON.stringify(strip(q)));
+  showFb(true,res===1?`Attention aux accents : <b>${esc(right)}</b>`:(q.e&&q.src?esc(q.e):""),q)}
+ else{Q.combo=0;sNo();if(!Q.opt.sprint)Q.hearts--;Q.miss.push(q);remember(q);
+  if(!q._again&&!Q.opt.sprint&&!Q.opt.review){Q.qs.push({...q,_again:1,_o:null,_t:null})}
+  showFb(false,`Bonne réponse : <b>${esc(right)}</b>${q.e?`<br>${esc(q.e)}`:""}`,q)}
+ hud();
+ if(Q.opt.sprint){setTimeout(next,res?350:1300);return}
+ if(Q.hearts<=0)setGo(true,"Voir le résultat")}
+function strip(q){const{_o,_t,_again,...r}=q;return r}
+function remember(q){const s=strip(q);const k=JSON.stringify(s);if(!S.mist.some(m=>JSON.stringify(m.q)===k)){S.mist.unshift({q:s,d:today()});S.mist=S.mist.slice(0,80);save()}}
+const PRAISE=["Bravissimo !","Esatto !","Perfetto !","Ottimo !","Benissimo !","Giusto !"];
+function showFb(ok,msg,q){
+ $("#ft").className="foot "+(ok?"ok":"ko");
+ const sp=q&&(q.sp||(q.r&&q.a)||(q.f&&q.src&&fillSay(q)));
+ $("#fb").innerHTML=`<h4>${ok?rnd(PRAISE):"Pas tout à fait…"} ${sp?spk(sp):""}</h4>${msg?`<p>${msg}</p>`:""}`;
+ if(ok&&sp&&!Q.opt.sprint)say(sp);
+ setGo(true,Q.hearts<=0?"Voir le résultat":"Continuer")}
+function fillSay(q){return q.f.includes("___")&&!/[«:]/.test(q.f)?q.f.replace(/\s*\([^)]*\)/g,"").replace("___",q.a[0]):null}
+function next(){
+ if(!Q||Q.state==="end")return;
+ if(Q.hearts<=0)return finish(true);
+ Q.i++;if(Q.opt.sprint&&Q.i>=Q.qs.length)Q.qs.push(conjQ(VERBS,SPRINT_T,true));
+ if(Q.i>=Q.qs.length)return finish();ask()}
+
+/* ---------- fin de leçon ---------- */
+function finish(dead){
+ stopTimer();const o=Q.opt;
+ if(o.sprint){const sc=Q.ok,rec=sc>S.sprint;S.sprint=Math.max(S.sprint,sc);const xp=sc*2;addXp(xp);save();if(rec&&sc)confetti();sWin();
+  return endScreen(`Sprint terminé`,`${sc} bonnes réponses en 60 secondes${rec&&sc?" — nouveau record !":""}`,[[xp,"XP gagnés","y"],[sc,"réussies","g"],[S.sprint,"record","b"]],0)}
+ if(dead){sNo();return endScreen("Plus de cœurs !","Relis le cours et retente ta chance : les erreurs sont gardées dans tes révisions.",[[Q.ok,"réussies","g"],[Q.miss.length,"erreurs","y"],[Q.maxc,"meilleur combo","b"]],-1)}
+ const acc=Math.round(Q.first/Q.total*100),st=acc>=90?3:acc>=70?2:1,perfect=Q.miss.length===0;
+ let xp=10+Q.first*2+(perfect?10:0)+Math.floor(Q.maxc/3)*2;
+ if(o.unit){const id=o.unit.id,prev=S.u[id]||{};if(!prev.st)S.done++;S.u[id]={st:Math.max(prev.st||0,st),acc:Math.max(prev.acc||0,acc)}}
+ if(perfect)S.perfect++;
+ addXp(xp);save();sWin();if(st===3||perfect)confetti();
+ endScreen(perfect?"Leçon parfaite !":st>=2?"Bien joué !":"Leçon terminée",o.unit?o.unit.t:o.review?"Révision terminée":"Entraînement terminé",[[xp,"XP gagnés","y"],[acc+"%","précision","g"],[Q.maxc,"meilleur combo","b"]],o.review||!o.unit?0:st)}
+function endScreen(h,sub,k,st){
+ const u=Q.opt.unit,nx=u&&TRACKS[S.track].units.find(x=>!stars(x.id));
+ $("#qp").innerHTML=`<div class="wrap"><div class="end">${st>0?`<div class="bigstars">${[0,1,2].map(i=>I.star(i<st)).join("")}</div>`:""}
+ <h1>${esc(h)}</h1><p class="lead">${esc(sub)}</p><div class="tiles3">${k.map(([v,l,c])=>`<div class="kpi ${c}"><b>${v}</b><span>${l}</span></div>`).join("")}</div>
+ ${st===-1&&u?`<button class="btn alt" id="eC">Relire le cours</button>`:""}
+ ${nx&&nx!==u&&st>0?`<button class="btn alt" id="eN">Leçon suivante : ${esc(nx.t)}</button>`:""}
+ <button class="btn" id="eD">Continuer</button></div></div>`;
+ $("#eD").onclick=()=>{Q=null;closeLayer();render()};
+ const c=$("#eC");if(c)c.onclick=()=>{Q=null;course(u)};
+ const n=$("#eN");if(n)n.onclick=()=>{Q=null;sheet(nx)};
+ Q.state="end";Q.qs=[];}
+function confetti(){const C=["#0f8a4b","#d7263d","#f5b700","#1f7ae0","#ffffff"];
+ for(let i=0;i<70;i++){const d=document.createElement("i");d.className="conf";d.style.left=Math.random()*100+"vw";d.style.background=rnd(C);d.style.animationDuration=1.6+Math.random()*1.6+"s";d.style.animationDelay=Math.random()*.4+"s";document.body.appendChild(d);setTimeout(()=>d.remove(),3800)}}
+function toast(t){const d=document.createElement("div");d.className="toast";d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),2200)}
+
+/* ---------- verbes ---------- */
+let vSel="essere",vFilt="",vKind="all";
+function viewVerbs(){
+ const list=VERBS.filter(v=>(vKind==="all"||(vKind==="irr")===v.irr)&&(!vFilt||v.inf.includes(vFilt)||deacc(v.fr).includes(deacc(vFilt))));
+ const v=VMAP[vSel];
+ $("#view").innerHTML=`<h1 class="h1">Tableaux de conjugaison</h1><p class="lead">${VERBS.length} verbes modèles, tous les temps. Touche une forme pour l'entendre.</p>
+ <input class="search" id="vs" placeholder="Chercher un verbe (italien ou français)…" value="${esc(vFilt)}" aria-label="Chercher un verbe">
+ <div class="row" style="margin-bottom:8px">${[["all","Tous"],["reg","Réguliers"],["irr","Irréguliers"]].map(([k,n])=>`<button class="chip ${vKind===k?"on":""}" data-vk="${k}">${n}</button>`).join("")}</div>
+ <div class="chips">${list.map(x=>`<button class="chip ${x.irr?"irr":""} ${x.inf===vSel?"on":""}" data-v="${x.inf}">${x.inf}</button>`).join("")||"<p class='lead'>Aucun verbe trouvé.</p>"}</div>
+ <div class="card" style="display:flex;align-items:center;gap:12px">${spk(v.inf)}<div><h3>${v.inf}</h3><p>${esc(v.fr)} · auxiliaire <b>${v.aux==="e"?"essere":"avere"}</b> · participe <b>${v.part}</b> · gérondif <b>${v.T.ger}</b>${v.irr?" · irrégulier":""}</p></div></div>
+ <div class="ctab">${["pres","impf","pp","rem","fut","cond","cpres","cimp","impv"].map(t=>v.T[t]?tenseBox(v,t,TENSES[t]).replace(`<small>${esc(v.fr)}</small>`,`<small>${TENSE_IT[t]}</small>`):"").join("")}</div>
+ <button class="btn" id="vq">S'entraîner sur « ${v.inf} »</button>`;
+ const s=$("#vs");s.oninput=()=>{vFilt=s.value.toLowerCase().trim();const p=s.selectionStart;viewVerbs();const n=$("#vs");n.focus();n.setSelectionRange(p,p)};
+ $("#vq").onclick=()=>startQuiz(Array.from({length:10},()=>conjQ([v],["pres","impf","pp","fut","cond","cpres","cimp","rem"])),{})}
+$("#view").addEventListener("click",e=>{
+ const c=e.target.closest("[data-v]");if(c){vSel=c.dataset.v;viewVerbs();return}
+ const k=e.target.closest("[data-vk]");if(k){vKind=k.dataset.vk;viewVerbs()}});
+
+/* ---------- révisions ---------- */
+const SPRINT_T=["pres","impf","pp","fut","cond","cpres"];
+function viewRev(){
+ const n=S.mist.length,doneG=GRAM.filter(u=>stars(u.id));
+ $("#view").innerHTML=`<h1 class="h1">Révisions</h1><p class="lead">Les erreurs reviennent ici jusqu'à ce que tu les réussisses.</p>
+ <div class="card"><h3>Mes erreurs</h3><p>${n?`${n} question${n>1?"s":""} à retravailler.`:"Aucune erreur en attente. Bravo !"}</p><button class="btn ${n?"red":""}" id="r1" ${n?"":"disabled"}>Réviser ${Math.min(n,12)} erreur${n>1?"s":""}</button></div>
+ <div class="card"><h3>Sprint des verbes · 60 secondes</h3><p>Conjugue le plus de formes possible. Record : <b>${S.sprint}</b>.</p><button class="btn" id="r2">Lancer le sprint</button></div>
+ <div class="card"><h3>Entraînement mixte</h3><p>12 questions tirées ${doneG.length?`des ${doneG.length} leçons de grammaire réussies`:"des premières leçons de grammaire"}.</p><button class="btn alt" id="r3">C'est parti</button></div>
+ <div class="card"><h3>Vocabulaire au hasard</h3><p>Un thème choisi au hasard parmi les 21.</p><button class="btn alt" id="r4">Surprends-moi</button></div>`;
+ $("#r1").onclick=()=>n&&startQuiz(shuffle(S.mist.map(m=>({...m.q}))).slice(0,12),{review:1});
+ $("#r2").onclick=()=>startQuiz(Array.from({length:3},()=>conjQ(VERBS,SPRINT_T,true)),{sprint:1});
+ $("#r3").onclick=()=>{const src=doneG.length?doneG:GRAM.slice(0,5);startQuiz(shuffle(src.flatMap(u=>u.q.map((x,i)=>({...x,src:u.id,qi:i,kind:u.t})))).slice(0,12),{})};
+ $("#r4").onclick=()=>{const u=rnd(TRACKS.voc.units);startQuiz(unitQs(u),{unit:u})}}
+
+/* ---------- profil ---------- */
+function viewMe(){
+ const lvl=Math.floor(S.xp/250)+1,inLvl=S.xp%250,tot=Object.values(S.u).reduce((a,x)=>a+(x.st||0),0),three=Object.values(S.u).filter(x=>x.st===3).length;
+ const all=k=>TRACKS[k].units.every(u=>stars(u.id));
+ const B=[["1","Primo passo","Finir une leçon",S.done>=1],["P","Perfetto","Une leçon sans faute",S.perfect>=1],["7","Settimana","Série de 7 jours",S.best>=7],
+  ["30","Mese","Série de 30 jours",S.best>=30],["1K","Mille XP","Gagner 1 000 XP",S.xp>=1000],["5K","Maestro","Gagner 5 000 XP",S.xp>=5000],
+  ["★","Tre stelle","10 leçons à 3 étoiles",three>=10],["G","Grammatico","Toute la grammaire",all("gram")],["V","Vocabolario","Tout le vocabulaire",all("voc")],
+  ["C","Coniugatore","Toute la conjugaison",all("conj")],["S","Sprinter","20 au sprint",S.sprint>=20]];
+ $("#view").innerHTML=`<h1 class="h1">Niveau ${lvl}</h1><div class="prog"><div class="bar"><i style="width:${inLvl/250*100}%"></i></div>${inLvl}/250 XP</div>
+ <div class="tiles3"><div class="kpi y"><b>${S.xp}</b><span>XP au total</span></div><div class="kpi g"><b>${streakNow()}</b><span>jours de série</span></div><div class="kpi b"><b>${tot}</b><span>étoiles</span></div></div>
+ <div class="card"><h3>Objectif quotidien</h3><p>Aujourd'hui : ${dayXp()}/${S.goal} XP</p><div class="row" style="margin-top:10px">${[[20,"Détente"],[50,"Régulier"],[100,"Sérieux"],[200,"Intense"]].map(([g,n])=>`<button class="chip ${S.goal===g?"on":""}" data-goal="${g}">${n}<br>${g} XP</button>`).join("")}</div></div>
+ <h3 style="margin:24px 0 10px">Badges</h3><div class="badges">${B.map(([s,n,d,on])=>`<div class="badge ${on?"on":""}"><div class="md">${s}</div><b>${n}</b><span>${d}</span></div>`).join("")}</div>
+ <div class="card"><h3>Synchronisation GitHub</h3><div id="gs"></div></div>
+ <div class="card"><h3>Réglages</h3><div class="row" style="margin-top:8px"><button class="chip ${S.sound?"on":""}" id="snd">Effets sonores : ${S.sound?"oui":"non"}</button><button class="chip" id="rst">Réinitialiser ma progression</button></div>
+ <p style="margin-top:10px;font-size:14px">${hasTTS?(itVoice?"Voix italienne détectée sur cet appareil.":"Prononciation via la synthèse vocale de ton navigateur (installe une voix italienne pour un meilleur accent)."):"La synthèse vocale n'est pas disponible sur ce navigateur."} Sans synchronisation, ta progression reste dans ce navigateur.</p><div id="rc"></div></div>
+ <p class="lead" style="font-size:13px;margin-top:20px">Cours et exercices originaux, organisés selon le plan du Bescherelle « L'italien pour tous » (grammaire, traduction, vocabulaire, conjugaison).</p>`;
+ document.querySelectorAll("[data-goal]").forEach(b=>b.onclick=()=>{S.goal=+b.dataset.goal;save();render()});
+ gUi();$("#snd").onclick=()=>{S.sound=!S.sound;save();viewMe()};
+ $("#rst").onclick=()=>{$("#rc").innerHTML=`<p style="margin-top:12px;color:var(--r)">Tout effacer (XP, étoiles, série, erreurs) ?</p><div class="row"><button class="chip" id="rn">Annuler</button><button class="chip" id="ry" style="border-color:var(--r);color:var(--r)">Oui, effacer</button></div>`;
+  $("#rn").onclick=()=>$("#rc").innerHTML="";$("#ry").onclick=()=>{const g=S.goal;G.force=true;S={xp:0,streak:0,best:0,last:null,day:{d:null,xp:0},goal:g,u:{},mist:[],done:0,perfect:0,sprint:0,sound:true,track:"gram",tab:"me"};save();toast("Progression remise à zéro");render()}}}
+
+/* ---------- synchronisation GitHub (Gist privé) ---------- */
+const GKEY="parla-italien-gh",GFILE="parla-italien.json",GAPI="https://api.github.com";
+let G={token:"",gist:"",at:0,msg:""};
+try{G=Object.assign(G,JSON.parse(localStorage.getItem(GKEY))||{})}catch(e){}
+const gsave=()=>{try{localStorage.setItem(GKEY,JSON.stringify({token:G.token,gist:G.gist,at:G.at}))}catch(e){}};
+async function gh(path,opt={}){
+ const r=await fetch(GAPI+path,{...opt,headers:{"Authorization":"Bearer "+G.token,"Accept":"application/vnd.github+json","Content-Type":"application/json"}});
+ if(!r.ok)throw new Error(r.status===401?"jeton refusé (vérifie-le et la permission « gist »)":r.status===404?"Gist introuvable":"erreur GitHub "+r.status);
+ return r.json()}
+const LOCAL_ONLY=["tab","track"];
+function merge(a,b){ // a = local, b = distant
+ const n=(a.ts||0)>=(b.ts||0)?a:b,o=n===a?b:a,m={...o,...n};
+ for(const k of LOCAL_ONLY)m[k]=a[k];
+ m.xp=Math.max(a.xp||0,b.xp||0);m.sprint=Math.max(a.sprint||0,b.sprint||0);m.perfect=Math.max(a.perfect||0,b.perfect||0);
+ m.best=Math.max(a.best||0,b.best||0);
+ const L=[a,b].sort((x,y)=>String(x.last||"").localeCompare(String(y.last||""))).pop();m.last=L.last;m.streak=L.streak;
+ const da=a.day||{},db=b.day||{};m.day=da.d===db.d?{d:da.d,xp:Math.max(da.xp||0,db.xp||0)}:(String(da.d||"")>String(db.d||"")?da:db);
+ m.u={};for(const id of new Set([...Object.keys(a.u||{}),...Object.keys(b.u||{})])){const x=(a.u||{})[id]||{},y=(b.u||{})[id]||{};m.u[id]={st:Math.max(x.st||0,y.st||0),acc:Math.max(x.acc||0,y.acc||0)}}
+ m.done=Object.values(m.u).filter(x=>x.st).length;
+ m.ts=Math.max(a.ts||0,b.ts||0);return m}
+let gTimer=null,gBusy=false;
+async function gSync(quiet){
+ if(!G.token||gBusy)return;gBusy=true;G.msg="Synchronisation…";gUi();
+ try{
+  if(!G.gist){const list=await gh("/gists?per_page=100");const f=list.find(g=>g.files&&g.files[GFILE]);if(f)G.gist=f.id}
+  if(G.gist){const g=await gh("/gists/"+G.gist);const f=g.files[GFILE];
+   if(f&&!G.force){let c=f.content;if(f.truncated)c=await (await fetch(f.raw_url)).text();const R=JSON.parse(c);S=merge(S,R)}}
+  const body=JSON.stringify({description:"Parla! Italien — progression",files:{[GFILE]:{content:JSON.stringify(S)}}});
+  if(G.gist)await gh("/gists/"+G.gist,{method:"PATCH",body});
+  else{const g=await gh("/gists",{method:"POST",body:JSON.stringify({...JSON.parse(body),public:false})});G.gist=g.id}
+  try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
+  G.force=false;G.at=Date.now();G.msg="";gsave();if(!quiet)toast("Progression synchronisée");
+  if(!Q)render();
+ }catch(e){G.msg="Échec : "+(e.message==="Failed to fetch"?"GitHub injoignable depuis cette page (ouvre la version GitHub Pages)":e.message)}
+ gBusy=false;gUi()}
+function gPush(){if(!G.token)return;clearTimeout(gTimer);gTimer=setTimeout(()=>gSync(true),4000)}
+document.addEventListener("visibilitychange",()=>{if(!G.token)return;if(document.hidden){if(gTimer){clearTimeout(gTimer);gSync(true)}}else gSync(true)});
+function gUi(){const el=$("#gs");if(!el)return;
+ const when=G.at?new Date(G.at).toLocaleString("fr-FR",{dateStyle:"short",timeStyle:"short"}):"jamais";
+ el.innerHTML=G.token?`<p>Connecté${G.gist?` · Gist <b>${esc(G.gist.slice(0,7))}</b>`:""} · dernière synchro : ${when}</p>${G.msg?`<p style="color:${G.msg.startsWith("Échec")?"var(--r)":"var(--mut)"}">${esc(G.msg)}</p>`:""}
+ <div class="row" style="margin-top:10px"><button class="chip on" id="gNow">Synchroniser maintenant</button><button class="chip" id="gOff">Déconnecter cet appareil</button></div>`
+ :`<p>Colle un jeton GitHub (permission <b>gist</b> uniquement) pour retrouver ta progression sur tous tes appareils.</p>
+ <input class="search" id="gTok" type="password" placeholder="ghp_… ou github_pat_…" autocomplete="off" aria-label="Jeton GitHub">
+ <input class="search" id="gId" placeholder="ID du Gist (facultatif, trouvé automatiquement)" autocomplete="off" aria-label="ID du Gist">
+ ${G.msg?`<p style="color:var(--r)">${esc(G.msg)}</p>`:""}<button class="btn" id="gOn">Connecter GitHub</button>`;
+ const on=$("#gOn");if(on)on.onclick=()=>{const t=$("#gTok").value.trim();if(!t){G.msg="Échec : jeton manquant";return gUi()}G.token=t;G.gist=$("#gId").value.trim();G.msg="";gsave();gSync()};
+ const nw=$("#gNow");if(nw)nw.onclick=()=>gSync();
+ const off=$("#gOff");if(off)off.onclick=()=>{G={token:"",gist:"",at:0,msg:""};gsave();gUi();toast("Appareil déconnecté (le Gist est conservé)")}}
+
+render();
+gSync(true);
+}
+
+</script>
+</body>
+</html>
